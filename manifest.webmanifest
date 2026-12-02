@@ -1,7 +1,7 @@
 {
  "name": "PDF Editor with OCR",
  "short_name": "PDF Editor",
- "description": "Edit, annotate, scan and OCR PDFs on your device.",
+ "description": "Edit, annotate, sign, scan and OCR PDFs on your device.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

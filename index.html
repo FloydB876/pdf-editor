@@ -56,6 +56,22 @@ input[type=color]{width:40px;height:40px;border:1px solid var(--ln);border-radiu
 .sheet canvas{display:block}
 #ov{position:absolute;inset:0;touch-action:none}
 #ed{position:absolute;z-index:3;border:1.5px dashed var(--bl);background:rgba(255,255,255,.94);line-height:1.2;padding:0 2px;resize:none;overflow:hidden;white-space:pre;display:none}
+#forms{position:absolute;inset:0;z-index:2;pointer-events:none;color-scheme:light}
+#forms .ff{position:absolute;pointer-events:auto;background:#eef1ff;border:1px solid rgba(59,79,216,.55);border-radius:2px;font-family:Helvetica,Arial,sans-serif;color:#111;padding:0 3px;margin:0;min-height:0;min-width:0;width:auto;outline-offset:1px}
+#forms input.ff[type=checkbox],#forms input.ff[type=radio]{accent-color:#3b4fd8;padding:0;background:#fff}
+#forms button.ff{color:#3b4fd8;font:600 12px "Red Hat Text",sans-serif;justify-content:center;background:rgba(59,79,216,.12);border:1.5px dashed #3b4fd8}
+.nofill #forms .ff{pointer-events:none}
+#sig.sigx{max-height:92dvh;overflow:auto;-webkit-user-select:none;user-select:none}
+@media(min-width:700px){#sig.sigx{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:560px;border-radius:16px}}
+#sigPad{width:100%;height:190px;background:#fff;border-radius:10px;touch-action:none;display:block;cursor:crosshair}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sv{background:#fff;border-radius:8px;height:60px;padding:4px 26px 4px 6px;position:relative;border:0}
+.sv img{height:50px;display:block}
+.sv i{position:absolute;right:2px;top:2px;width:22px;height:22px;border-radius:11px;background:#e8452c;color:#fff;font:700 13px/22px sans-serif;font-style:normal;text-align:center}
+.fontopt{background:#fff;color:#1a237e;font-size:30px;min-height:56px;padding:0 14px}
+.fontopt[aria-pressed=true]{outline:3px solid var(--te)}
+@font-face{font-family:SigA;src:url(fonts/great-vibes.woff2) format("woff2")}
+@font-face{font-family:SigB;src:url(fonts/dancing-script.woff2) format("woff2")}
 #urlBox{position:absolute;z-index:4;display:none;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);width:300px}
 #urlBox p{margin:0 0 8px;font-size:13px;color:var(--mu)}
 #urlBox input{width:100%}
@@ -175,6 +191,8 @@ body.split-laptop .panel{grid-row:6}
  <button class="t" data-t="edit" aria-pressed="false" title="Click any line of text to rewrite it (E)">Edit text</button>
  <button class="t" data-t="text" aria-pressed="false" title="Add a text box (T)">Add text</button>
  <label class="btn" title="Add an image or logo">Image<input type="file" id="fImg" accept="image/*" hidden></label>
+ <button id="bSign" title="Add your signature or initials">Sign</button>
+ <button id="bDate" title="Add today's date">Date</button>
  <button class="t" data-t="link" aria-pressed="false" title="Draw a link area to a web address or page">Link</button>
  <span class="sep"></span>
  <button class="t" data-t="hl" aria-pressed="false" title="Highlight"><span class="sw" style="background:#f7e463"></span>Highlight</button>
@@ -214,7 +232,7 @@ body.split-laptop .panel{grid-row:6}
 <main class="app">
  <aside class="thumbs" id="thumbs" aria-label="Pages"></aside>
  <section class="stage" id="stage">
-  <div class="sheet" id="sheet"><canvas id="pc"></canvas><canvas id="ov"></canvas><textarea id="ed" spellcheck="false" enterkeyhint="done" aria-label="Text"></textarea>
+  <div class="sheet" id="sheet"><canvas id="pc"></canvas><canvas id="ov"></canvas><div id="forms"></div><textarea id="ed" spellcheck="false" enterkeyhint="done" aria-label="Text"></textarea>
    <form id="urlBox"><p>Link to a web address, email, or a page number.</p><input type="text" id="urlIn" placeholder="https://example.com or 3"><div class="row" style="margin-top:8px"><button class="pri" type="submit">Add link</button><button type="button" id="urlCancel">Cancel</button></div></form>
   </div>
   <div class="empty" id="empty" hidden><div><b>No pages open</b>Drop a PDF or an image here, or use Open.</div></div>
@@ -234,6 +252,7 @@ body.split-laptop .panel{grid-row:6}
    <div class="row"><button id="rL">Rotate left</button><button id="rR">Rotate right</button><button id="mU">Move up</button><button id="mD">Move down</button>
    <button id="pIns">Insert blank</button><button id="pDup">Duplicate</button><button id="pDel">Delete</button><button id="pExt">Save page as PDF</button>
    <button id="cClr">Remove crop</button><button id="cAll">Crop all pages the same</button></div>
+   <div class="row" style="margin-top:10px"><input type="text" id="pgRange" placeholder="Pages, e.g. 1-3, 5" aria-label="Pages to save" style="flex:1;width:auto"><button id="pRange">Save these pages</button></div>
   </section>
   <section>
    <h2>OCR · read text from scans</h2>
@@ -271,6 +290,18 @@ body.split-laptop .panel{grid-row:6}
 </main>
 <div id="scrim" hidden></div>
 <div id="ready" class="sheetx" hidden role="dialog" aria-labelledby="rdT"><b id="rdT">Your PDF is ready</b><p id="rdS"></p><div class="row"><button id="rdShare" class="pri">Share or Save to Files</button><button id="rdDl">Download</button><button id="rdX">Close</button></div></div>
+<div id="sig" class="sheetx sigx" hidden role="dialog" aria-labelledby="sigT">
+ <div class="row" style="justify-content:space-between;margin-bottom:10px"><b id="sigT" style="font:800 20px 'Red Hat Display',-apple-system,sans-serif">Sign</b><button id="sigX">Close</button></div>
+ <div id="sigSaved" class="row" style="margin-bottom:10px"></div>
+ <div class="row seg" style="margin-bottom:10px"><button data-m="draw" aria-pressed="true">Draw</button><button data-m="type" aria-pressed="false">Type</button><button data-m="up" aria-pressed="false">Photo</button>
+  <select id="sigKind" aria-label="Signature or initials"><option value="s">Signature</option><option value="i">Initials</option></select>
+  <input type="color" id="sigCol" value="#1a237e" aria-label="Ink colour"></div>
+ <div id="sigDraw"><canvas id="sigPad"></canvas><div class="row" style="margin-top:8px;justify-content:space-between"><span class="note" style="margin:0">Sign with your finger, pen or mouse.</span><button id="sigClr">Clear</button></div></div>
+ <div id="sigType" hidden><input type="text" id="sigName" placeholder="Type your name" style="width:100%"><div id="sigFonts" class="row" style="margin-top:8px"></div></div>
+ <div id="sigUp" hidden><label class="btn">Choose a photo of your signature<input type="file" id="sigFile" accept="image/*" hidden></label><p class="note">Sign on plain white paper and take a photo; the paper is removed automatically.</p><canvas id="sigUpC" style="max-width:100%;background:#fff;border-radius:8px;display:none"></canvas></div>
+ <label class="ck"><input type="checkbox" id="sigKeep" checked><span>Save on this device for next time</span></label>
+ <button id="sigAdd" class="pri" style="width:100%;justify-content:center">Place on page</button>
+</div>
 <div id="drop">Drop to open</div>
 <div id="toast" role="status"></div>
 <script src="lib/pdf.min.js"></script>
@@ -282,7 +313,7 @@ body.split-laptop .panel{grid-row:6}
 const ASSETS = 'tess/', LANG_B64 = false, PWA = true;
 const $ = id => document.getElementById(id);
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
-const S = {docsVer:0, sample:false, docs:[], pages:[], cur:0, tool:'select', zoom:1, fit:true, sel:-1, undo:[], redo:[], ocr:{}, lines:{}, imgs:{}, nid:1, busy:false, clip:null, hits:[], hi:-1,
+const S = {forms:{}, fields:{}, docsVer:0, sample:false, docs:[], pages:[], cur:0, tool:'select', zoom:1, fit:true, sel:-1, undo:[], redo:[], ocr:{}, lines:{}, imgs:{}, nid:1, busy:false, clip:null, hits:[], hi:-1,
   fmt:{f:'helv', s:12, b:false, i:false, u:false, al:'l', c:'#111111', w:2}};
 let vp = null, vp1 = null, R = 0, rt = null, seq = 0, curLines = [], drag = null, edState = null, linkRect = null, tTimer;
 const RECT = ['hl', 'ul', 'st', 'box', 'white', 'rect', 'ell', 'link', 'img'], LINE = ['line', 'arrow'];
@@ -302,6 +333,7 @@ const today = () => new Date().toLocaleDateString(undefined, {year: 'numeric', m
 let dlP = null;
 const downloads = () => dlP || (dlP = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : Promise.resolve(undefined));
 async function saveFile(name, data, mime) {
+  if (isNative()) { try { await nativeSave(name, data); } catch (e) { if (!/cancel/i.test(e && e.message)) toast('Could not save: ' + (e && e.message || e)); } return; }
   const dl = await downloads();
   if (dl) {
     try { await dl.save({filename: name, data}); toast('Saved ' + name); }
@@ -331,7 +363,7 @@ function offerShare(name, data, mime) {
 /* ---------- sheets (phone) ---------- */
 function sheet(name) {
   document.body.classList.toggle('panel-open', name === 'panel'); document.body.classList.toggle('pages-open', name === 'pages');
-  $('ready').hidden = name !== 'ready'; $('scrim').hidden = !name;
+  $('ready').hidden = name !== 'ready'; $('sig').hidden = name !== 'sig'; $('scrim').hidden = !name;
 }
 $('bMore').onclick = () => sheet(document.body.classList.contains('panel-open') ? null : 'panel');
 $('bPages').onclick = () => sheet(document.body.classList.contains('pages-open') ? null : 'pages');
@@ -361,7 +393,7 @@ async function saveSession() {
   try {
     if (savedVer !== S.docsVer) { await IDB.set('docs', S.docs.map(d => d.bytes)); savedVer = S.docsVer; }
     const imgs = {}; for (const [k, v] of Object.entries(S.imgs)) imgs[k] = {kind: v.kind, bytes: v.bytes};
-    await IDB.set('state', {v: 1, pages: S.pages, ocr: S.ocr, cur: S.cur, nid: S.nid, fname: $('fname').value, imgs});
+    await IDB.set('state', {v: 1, forms: S.forms, pages: S.pages, ocr: S.ocr, cur: S.cur, nid: S.nid, fname: $('fname').value, imgs});
   } catch (e) {}
 }
 async function restoreSession() {
@@ -370,7 +402,7 @@ async function restoreSession() {
     if (!st || !docs || !docs.length || !st.pages || !st.pages.length) return false;
     S.docs = []; for (const b of docs) S.docs.push({bytes: b, pdf: await pdfjsLib.getDocument({data: b.slice()}).promise});
     for (const [k, v] of Object.entries(st.imgs || {})) { const el = new Image(); el.src = URL.createObjectURL(new Blob([v.bytes], {type: v.kind === 'png' ? 'image/png' : 'image/jpeg'})); await el.decode().catch(() => {}); S.imgs[k] = {...v, el}; }
-    S.pages = st.pages; S.ocr = st.ocr || {}; S.cur = Math.min(st.cur || 0, S.pages.length - 1); S.nid = st.nid || 1000; $('fname').value = st.fname || 'document-edited.pdf';
+    S.pages = st.pages; S.forms = st.forms || {}; S.ocr = st.ocr || {}; S.cur = Math.min(st.cur || 0, S.pages.length - 1); S.nid = st.nid || 1000; $('fname').value = st.fname || 'document-edited.pdf';
     S.docsVer++; savedVer = S.docsVer; renderThumbs(); render(); toast('Picked up where you left off'); return true;
   } catch (e) { console.warn(e); return false; }
 }
@@ -394,7 +426,7 @@ async function cleanScan(file) {
 async function scan(file) {
   toast('Processing scan…');
   const bytes = await toPdfBytes(await cleanScan(file));
-  if (S.sample) { S.sample = false; S.docsVer++; S.docs = []; S.pages = []; S.ocr = {}; S.lines = {}; S.undo = []; S.redo = []; $('fname').value = 'scan-' + new Date().toISOString().slice(0, 10) + '.pdf'; }
+  if (S.sample) { S.sample = false; S.docsVer++; S.docs = []; S.pages = []; S.ocr = {}; S.lines = {}; S.forms = {}; S.fields = {}; S.undo = []; S.redo = []; $('fname').value = 'scan-' + new Date().toISOString().slice(0, 10) + '.pdf'; }
   else pushUndo();
   const np = await addDoc(bytes); S.pages.push(...np); S.cur = S.pages.length - 1; S.sel = -1; S.fit = true; renderThumbs(); await render();
   toast('Page added from camera');
@@ -439,7 +471,7 @@ async function addDoc(bytes) {
 }
 async function loadFiles(files, replace) {
   files = [...files]; if (!files.length) return;
-  if (replace) { S.sample = false; S.docsVer++; S.docs = []; S.pages = []; S.ocr = {}; S.lines = {}; S.undo = []; S.redo = []; S.cur = 0; S.hits = []; S.hi = -1; $('fname').value = files[0].name.replace(/\.[^.]+$/, '') + '-edited.pdf'; }
+  if (replace) { S.sample = false; S.docsVer++; S.docs = []; S.pages = []; S.ocr = {}; S.lines = {}; S.forms = {}; S.fields = {}; S.undo = []; S.redo = []; S.cur = 0; S.hits = []; S.hi = -1; $('fname').value = files[0].name.replace(/\.[^.]+$/, '') + '-edited.pdf'; }
   else pushUndo();
   const start = S.pages.length;
   for (const f of files) {
@@ -496,6 +528,7 @@ async function render() {
   $('pc').replaceWith(c);
   const ov = $('ov'); ov.width = Math.ceil(vp.width * dpr()); ov.height = Math.ceil(vp.height * dpr()); ov.style.width = vp.width + 'px'; ov.style.height = vp.height + 'px';
   curLines = (await nativeLines(p, page)).concat((S.ocr[p.id] || {}).lines || []);
+  renderForms(p, await formFields(p, page));
   if (my !== seq) return;
   draw(); refreshText();
 }
@@ -825,24 +858,203 @@ $('urlCancel').onclick = () => closeLink(false);
 $('urlIn').addEventListener('keydown', e => { if (e.key === 'Escape') closeLink(false); });
 
 /* ---------- images ---------- */
-async function addImage(file) {
+async function addImageBytes(bytes, kind, opt = {}) {
   const p = S.pages[S.cur]; if (!p || !vp) return;
-  let bytes = new Uint8Array(await file.arrayBuffer()), kind = file.type === 'image/png' ? 'png' : file.type === 'image/jpeg' ? 'jpg' : null;
-  const bm = await createImageBitmap(file);
-  if (!kind) { const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); bytes = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/png'))).arrayBuffer()); kind = 'png'; }
   const id = 'im' + S.nid++, el = new Image(); el.src = URL.createObjectURL(new Blob([bytes], {type: kind === 'png' ? 'image/png' : 'image/jpeg'}));
   await el.decode().catch(() => {});
   S.imgs[id] = {kind, bytes, el};
-  const k = Math.min(vp.width * .5 / bm.width, vp.height * .5 / bm.height, vp.scale * .75), w = bm.width * k, h = bm.height * k;
-  const st = $('stage'), sh = $('sheet'), cy = Math.min(vp.height - h / 2, Math.max(h / 2, st.scrollTop + st.clientHeight / 2 - sh.offsetTop));
-  const x0 = (vp.width - w) / 2, y0 = cy - h / 2, a = U(x0, y0), b = U(x0 + w, y0 + h);
+  const iw = el.naturalWidth || 100, ih = el.naturalHeight || 100;
+  let x0, y0, w, h;
+  if (opt.rect) { const b = rectV(opt.rect, vp), bw = b[2] - b[0], bh = b[3] - b[1], k = Math.min(bw / iw, bh / ih); w = iw * k; h = ih * k; x0 = b[0] + (bw - w) / 2; y0 = b[1] + (bh - h) / 2; }
+  else {
+    const k = opt.wPt ? opt.wPt * vp.scale / iw : Math.min(vp.width * .5 / iw, vp.height * .5 / ih, vp.scale * .75); w = iw * k; h = ih * k;
+    const st = $('stage'), sh = $('sheet'), cy = Math.min(vp.height - h / 2, Math.max(h / 2, st.scrollTop + st.clientHeight / 2 - sh.offsetTop));
+    x0 = (vp.width - w) / 2; y0 = cy - h / 2;
+  }
+  const a = U(x0, y0), b = U(x0 + w, y0 + h);
   pushUndo(); p.ann.push({t: 'img', img: id, x0: a[0], y0: a[1], x1: b[0], y1: b[1], r: R}); S.sel = p.ann.length - 1; setTool('select', true);
+}
+async function addImage(file) {
+  let bytes = new Uint8Array(await file.arrayBuffer()), kind = file.type === 'image/png' ? 'png' : file.type === 'image/jpeg' ? 'jpg' : null;
+  if (!kind) { const bm = await createImageBitmap(file), c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); bytes = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/png'))).arrayBuffer()); kind = 'png'; }
+  await addImageBytes(bytes, kind);
   toast(touchUI() ? 'Image added. Tap it, then drag to move or drag a corner to resize.' : 'Image added. Drag to move, drag a corner to resize.');
 }
 $('fImg').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) addImage(f).catch(err => toast('Could not add that image: ' + err.message)); };
 
+/* ---------- fillable PDF forms ---------- */
+async function formFields(p, page) {
+  if (S.fields[p.id]) return S.fields[p.id];
+  const out = [];
+  try {
+    for (const a of await page.getAnnotations()) {
+      if (a.subtype !== 'Widget' || !a.fieldName || a.hidden) continue;
+      const t = a.fieldType === 'Tx' ? 'text' : a.fieldType === 'Ch' ? 'choice' : a.fieldType === 'Btn' ? (a.checkBox ? 'check' : a.radioButton ? 'radio' : null) : a.fieldType === 'Sig' ? 'sig' : null;
+      if (!t) continue;
+      out.push({t, name: a.fieldName, rect: a.rect, val: a.fieldValue, on: a.checkBox ? (a.exportValue || 'Yes') : a.buttonValue, opts: (a.options || []).map(o => ({v: o.exportValue, d: o.displayValue == null ? o.exportValue : o.displayValue})), ml: !!a.multiLine, ro: !!a.readOnly, max: a.maxLen || 0});
+    }
+  } catch (e) { console.warn(e); }
+  if (out.length && !S.formTip) { S.formTip = true; setTimeout(() => toast(word('This PDF has fillable fields. Click a field to fill it in.'), 4500), 400); }
+  return S.fields[p.id] = out;
+}
+const formVal = (p, f) => { const v = (S.forms[p.d] || {})[f.name]; return v === undefined ? f.val : v; };
+function setForm(d, name, v) { (S.forms[d] = S.forms[d] || {})[name] = v; scheduleSave(); }
+function renderForms(p, fields) {
+  const box = $('forms'); box.innerHTML = '';
+  for (const f of fields) {
+    const r = vp.convertToViewportRectangle(f.rect), x = Math.min(r[0], r[2]), y = Math.min(r[1], r[3]), w = Math.abs(r[2] - r[0]), h = Math.abs(r[3] - r[1]);
+    let el, v = formVal(p, f);
+    if (f.t === 'text') { el = document.createElement(f.ml ? 'textarea' : 'input'); if (!f.ml) el.type = 'text'; el.value = v == null ? '' : String(v); if (f.max) el.maxLength = f.max; el.oninput = () => setForm(p.d, f.name, el.value); }
+    else if (f.t === 'check') { el = document.createElement('input'); el.type = 'checkbox'; el.checked = !!v && v !== 'Off'; el.onchange = () => setForm(p.d, f.name, el.checked ? f.on : 'Off'); }
+    else if (f.t === 'radio') { el = document.createElement('input'); el.type = 'radio'; el.name = 'r' + p.id + '_' + f.name; el.checked = v === f.on; el.onchange = () => { if (el.checked) setForm(p.d, f.name, f.on); }; }
+    else if (f.t === 'choice') { el = document.createElement('select'); el.append(new Option('', '')); f.opts.forEach(o => el.append(new Option(String(o.d), String(o.v)))); el.value = Array.isArray(v) ? (v[0] || '') : (v || ''); el.onchange = () => setForm(p.d, f.name, el.value); }
+    else { el = document.createElement('button'); el.type = 'button'; el.textContent = 'Sign here'; el.onclick = () => openSig(f.rect); }
+    el.className = 'ff'; el.title = f.name; if (f.ro) el.disabled = true;
+    const sq = f.t === 'check' || f.t === 'radio', s = sq ? Math.min(w, h) : 0;
+    Object.assign(el.style, sq ? {left: x + (w - s) / 2 + 'px', top: y + (h - s) / 2 + 'px', width: s + 'px', height: s + 'px'} : {left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', fontSize: Math.max(8, Math.min(h * (f.ml ? .4 : .68), 16 * vp.scale)) + 'px'});
+    box.append(el);
+  }
+}
+async function fillForm(doc, vals) {
+  const L = PDFLib; let form; try { form = doc.getForm(); } catch (e) { return; }
+  for (const [name, v] of Object.entries(vals)) {
+    try {
+      const f = form.getField(name);
+      if (f instanceof L.PDFTextField) f.setText(clean(v == null ? '' : v));
+      else if (f instanceof L.PDFCheckBox) { if (v && v !== 'Off') f.check(); else f.uncheck(); }
+      else if (f instanceof L.PDFRadioGroup) { if (v && v !== 'Off') f.select(v); }
+      else if (f instanceof L.PDFDropdown || f instanceof L.PDFOptionList) { if (v) f.select(v); }
+    } catch (e) { console.warn('form field', name, e); }
+  }
+  try { form.updateFieldAppearances(await doc.embedFont(L.StandardFonts.Helvetica)); } catch (e) {}
+  try { form.flatten(); } catch (e) { console.warn('flatten form', e); }
+}
+function drawFormVals(ctx, p, fields, v) {
+  for (const f of fields) {
+    const val = (S.forms[p.d] || {})[f.name]; if (val === undefined) continue;
+    const r = v.convertToViewportRectangle(f.rect), x = Math.min(r[0], r[2]), y = Math.min(r[1], r[3]), w = Math.abs(r[2] - r[0]), h = Math.abs(r[3] - r[1]);
+    ctx.save(); ctx.fillStyle = ctx.strokeStyle = '#111';
+    if (f.t === 'text' || f.t === 'choice') {
+      ctx.fillStyle = '#fff'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = '#111';
+      const fs = Math.min(h * (f.ml ? .4 : .68), 14 * v.scale), opt = f.opts.find(o => String(o.v) === String(val)); ctx.font = `${fs}px Helvetica, Arial, sans-serif`;
+      String(f.t === 'choice' && opt ? opt.d : val).split('\n').forEach((l, i) => ctx.fillText(l, x + 2 * v.scale, f.ml ? y + fs * (1.1 + i * 1.2) : y + h / 2 + fs * .35, w - 4 * v.scale));
+    } else if (f.t === 'check' && val && val !== 'Off') { const s = Math.min(w, h), cx = x + w / 2, cy = y + h / 2; ctx.lineWidth = Math.max(1.5, s * .12); ctx.beginPath(); ctx.moveTo(cx - s * .3, cy); ctx.lineTo(cx - s * .08, cy + s * .25); ctx.lineTo(cx + s * .32, cy - s * .28); ctx.stroke(); }
+    else if (f.t === 'radio' && val === f.on) { ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) * .25, 0, 7); ctx.fill(); }
+    ctx.restore();
+  }
+}
+
+/* ---------- signatures & initials ---------- */
+const SIG = {m: 'draw', target: null, drawn: false, font: 0, up: null};
+const SIGFONTS = ['"Great Vibes", SigA, "Snell Roundhand", cursive', '"Dancing Script", SigB, "Bradley Hand", cursive', '"Snell Roundhand", "Segoe Script", cursive'];
+const loadSigs = () => { try { return JSON.parse(localStorage.getItem('pdfeditor.sigs') || '[]'); } catch (e) { return []; } };
+const storeSigs = a => { try { localStorage.setItem('pdfeditor.sigs', JSON.stringify(a.slice(0, 8))); } catch (e) {} };
+function openSig(target) {
+  if (!S.pages.length) return; closeEd(true); SIG.target = target || null; sheet('sig'); renderSaved(); setSigMode(SIG.m);
+}
+function renderSaved() {
+  const box = $('sigSaved'), list = loadSigs(); box.innerHTML = ''; box.hidden = !list.length;
+  list.forEach((s, n) => {
+    const b = document.createElement('button'); b.className = 'sv'; b.title = s.k === 'i' ? 'Saved initials' : 'Saved signature';
+    const im = new Image(); im.src = s.d; im.alt = b.title; const x = document.createElement('i'); x.textContent = '×'; x.title = 'Delete';
+    b.append(im, x); b.onclick = e => { if (e.target === x) { const l = loadSigs(); l.splice(n, 1); storeSigs(l); renderSaved(); return; } placeSig(s.d, s.k); };
+    box.append(b);
+  });
+}
+function setSigMode(m) {
+  SIG.m = m; document.querySelectorAll('.seg [data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  $('sigDraw').hidden = m !== 'draw'; $('sigType').hidden = m !== 'type'; $('sigUp').hidden = m !== 'up';
+  if (m === 'draw') sizePad(); if (m === 'type') typePreviews();
+}
+document.querySelectorAll('.seg [data-m]').forEach(b => b.onclick = () => setSigMode(b.dataset.m));
+function sizePad() { const c = $('sigPad'), k = dpr(); if (c.width !== Math.round(c.clientWidth * k)) { c.width = Math.round(c.clientWidth * k); c.height = Math.round(c.clientHeight * k); SIG.drawn = false; } }
+{
+  const c = $('sigPad'); let last = null, mid = null;
+  c.addEventListener('pointerdown', e => { sizePad(); c.setPointerCapture(e.pointerId); const b = c.getBoundingClientRect(), k = c.width / b.width; last = mid = [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; const x = c.getContext('2d'); x.fillStyle = $('sigCol').value; x.beginPath(); x.arc(last[0], last[1], 1.4 * dpr(), 0, 7); x.fill(); SIG.drawn = true; });
+  c.addEventListener('pointermove', e => {
+    if (!last) return; const b = c.getBoundingClientRect(), k = c.width / b.width, p = [(e.clientX - b.left) * k, (e.clientY - b.top) * k], x = c.getContext('2d');
+    const m2 = [(last[0] + p[0]) / 2, (last[1] + p[1]) / 2]; x.strokeStyle = $('sigCol').value; x.lineWidth = 2.8 * dpr(); x.lineCap = x.lineJoin = 'round';
+    x.beginPath(); x.moveTo(mid[0], mid[1]); x.quadraticCurveTo(last[0], last[1], m2[0], m2[1]); x.stroke(); last = p; mid = m2;
+  });
+  const up = () => { last = null; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+}
+$('sigClr').onclick = () => { const c = $('sigPad'); c.getContext('2d').clearRect(0, 0, c.width, c.height); SIG.drawn = false; };
+function typePreviews() {
+  const box = $('sigFonts'), name = $('sigName').value.trim() || 'Your name'; box.innerHTML = '';
+  SIGFONTS.forEach((f, n) => { const b = document.createElement('button'); b.className = 'fontopt'; b.style.fontFamily = f; b.style.color = $('sigCol').value; b.textContent = name; b.setAttribute('aria-pressed', n === SIG.font); b.onclick = () => { SIG.font = n; typePreviews(); }; box.append(b); });
+}
+$('sigName').addEventListener('input', typePreviews); $('sigCol').addEventListener('input', () => SIG.m === 'type' && typePreviews());
+$('sigFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let bm; try { bm = await createImageBitmap(f, {imageOrientation: 'from-image'}); } catch (er) { bm = await createImageBitmap(f); }
+  const k = Math.min(1, 1600 / Math.max(bm.width, bm.height)), c = $('sigUpC'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+  const x = c.getContext('2d'); x.drawImage(bm, 0, 0, c.width, c.height); const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+  let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; const bg = sum / (d.length / 4), cut = bg * .78;
+  for (let i = 0; i < d.length; i += 4) { const L = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; d[i + 3] = L > cut ? 0 : Math.min(255, (cut - L) / cut * 255 * 2.2); }
+  x.putImageData(im, 0, 0); c.style.display = 'block'; SIG.up = c;
+};
+function trimCanvas(c) {
+  const x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) if (d[(y * c.width + xx) * 4 + 3] > 12) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null; const pad = 6, o = document.createElement('canvas'); o.width = x1 - x0 + 1 + pad * 2; o.height = y1 - y0 + 1 + pad * 2;
+  o.getContext('2d').drawImage(c, x0 - pad, y0 - pad, o.width, o.height, 0, 0, o.width, o.height); return o;
+}
+async function sigCanvas() {
+  if (SIG.m === 'draw') { if (!SIG.drawn) return null; return trimCanvas($('sigPad')); }
+  if (SIG.m === 'up') return SIG.up ? trimCanvas(SIG.up) : null;
+  const name = $('sigName').value.trim(); if (!name) return null; const f = SIGFONTS[SIG.font];
+  try { await document.fonts.load(`120px ${f}`, name); } catch (e) {}
+  const c = document.createElement('canvas'); c.width = 1800; c.height = 360; const x = c.getContext('2d'); x.font = `150px ${f}`; x.fillStyle = $('sigCol').value; x.textBaseline = 'middle'; x.fillText(name, 40, 190);
+  return trimCanvas(c);
+}
+async function placeSig(dataUrl, kind) {
+  const bytes = Uint8Array.from(atob(dataUrl.split(',')[1]), ch => ch.charCodeAt(0));
+  sheet(null); await addImageBytes(bytes, 'png', SIG.target ? {rect: {x0: SIG.target[0], y0: SIG.target[1], x1: SIG.target[2], y1: SIG.target[3]}} : {wPt: kind === 'i' ? 60 : 170});
+  SIG.target = null; toast(touchUI() ? 'Signed. Tap it and drag to move, or drag a corner to resize.' : 'Signed. Drag to move, or drag a corner to resize.');
+}
+$('sigAdd').onclick = async () => {
+  const c = await sigCanvas(); if (!c) { toast(SIG.m === 'draw' ? 'Sign in the white box first' : SIG.m === 'type' ? 'Type your name first' : 'Choose a photo first'); return; }
+  const k = Math.min(1, 900 / c.width), o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height);
+  const url = o.toDataURL('image/png'), kind = $('sigKind').value;
+  if ($('sigKeep').checked) { const l = loadSigs(); l.unshift({k: kind, d: url}); storeSigs(l); }
+  await placeSig(url, kind);
+};
+$('bSign').onclick = () => openSig(null);
+$('sigX').onclick = () => sheet(null);
+$('bDate').onclick = () => {
+  const p = S.pages[S.cur]; if (!p || !vp) return; closeEd(true); const f = S.fmt, st = $('stage'), sh = $('sheet');
+  const cy = Math.min(vp.height - 20, Math.max(20, st.scrollTop + st.clientHeight / 2 - sh.offsetTop)), b = U(vp.width / 2 - 40, cy);
+  pushUndo(); p.ann.push({t: 'text', x: b[0], y: b[1], s: f.s, c: f.c, str: today(), r: R, f: f.f, b: f.b, i: f.i, u: false, al: 'l'}); S.sel = p.ann.length - 1; setTool('select', true);
+  toast('Date added. Drag it into place; double-click to change it.');
+};
+function parseRange(t, n) {
+  const out = []; for (const part of t.split(/[,;\s]+/).filter(Boolean)) { const m = part.match(/^(\d+)(?:-(\d+))?$/); if (!m) return null; let a = +m[1], b = m[2] ? +m[2] : a; if (a > b) [a, b] = [b, a]; if (a < 1 || b > n) return null; for (let k = a; k <= b; k++) out.push(k - 1); }
+  return out.length ? out : null;
+}
+$('pRange').onclick = () => { const l = parseRange($('pgRange').value, S.pages.length); if (!l) return toast(`Enter pages between 1 and ${S.pages.length}, e.g. 1-3, 5`); savePdf(l, $('fname').value.replace(/(-edited)?\.pdf$/i, '') + '-pages-' + $('pgRange').value.replace(/[^\d-]+/g, '_') + '.pdf'); };
+
+/* ---------- native app (iOS / Android via Capacitor) ---------- */
+const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const plug = {}; const P = n => plug[n] || (plug[n] = window.Capacitor.registerPlugin(n));
+const toB64 = bytes => new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(new Blob([bytes])); });
+async function nativeSave(name, data) {
+  const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+  const w = await P('Filesystem').writeFile({path: name, data: await toB64(bytes), directory: 'CACHE'});
+  await P('Share').share({title: name, files: [w.uri]});
+}
+async function openFromUrl(url) {
+  try {
+    const r = await P('Filesystem').readFile({path: url}), bytes = Uint8Array.from(atob(r.data), ch => ch.charCodeAt(0));
+    let name = decodeURIComponent(String(url).split(/[\/]/).pop().split('?')[0] || 'document.pdf'); if (!/\.pdf$/i.test(name)) name += '.pdf';
+    await loadFiles([new File([bytes], name, {type: 'application/pdf'})], true);
+  } catch (e) { toast('Could not open that file: ' + (e && e.message || e)); }
+}
+if (isNative()) {
+  try { P('App').addListener('appUrlOpen', ev => ev && ev.url && openFromUrl(ev.url)); P('App').getLaunchUrl().then(r => r && r.url && /^(file|content):/.test(r.url) && openFromUrl(r.url)).catch(() => {}); } catch (e) {}
+}
+
 /* ---------- tools & page controls ---------- */
-function setTool(t, keepSel) { S.tool = t; if (!keepSel) S.sel = -1; document.querySelectorAll('.t').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); syncBtns(); draw(); }
+function setTool(t, keepSel) { $('sheet').classList.toggle('nofill', t !== 'select'); S.tool = t; if (!keepSel) S.sel = -1; document.querySelectorAll('.t').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); syncBtns(); draw(); }
 const tips = {edit: 'Click any outlined line to rewrite it. Font, size and colour are matched; scans need OCR first.', crop: 'Drag over the part of the page to keep.', link: 'Drag over the area that should be clickable.', ul: 'Drag across the text to underline.', st: 'Drag across the text to strike through.'};
 const word = m => touchUI() ? m.replace(/Click/g, 'Tap').replace(/Drag over/g, 'Drag your finger over').replace(/Drag across/g, 'Drag your finger across') : m;
 document.querySelectorAll('.t').forEach(b => b.onclick = () => { closeEd(true); sheet(null); setTool(b.dataset.t); if (tips[b.dataset.t]) toast(word(tips[b.dataset.t]), 3500); });
@@ -1071,7 +1283,7 @@ async function buildPdf(list) {
     if (flat) {
       const v2 = page.getViewport({scale: 2, rotation: r}), c = document.createElement('canvas'); c.width = Math.ceil(v2.width); c.height = Math.ceil(v2.height);
       const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-      await page.render({canvasContext: ctx, viewport: v2}).promise; anns.forEach(a => drawAnn(ctx, a, v2, r));
+      await page.render({canvasContext: ctx, viewport: v2}).promise; drawFormVals(ctx, p, await formFields(p, page), v2); anns.forEach(a => drawAnn(ctx, a, v2, r));
       let cb = [0, 0, v1.width, v1.height]; if (p.crop) cb = rectV(p.crop, v1);
       const W = cb[2] - cb[0], H = cb[3] - cb[1], c2 = document.createElement('canvas'); c2.width = Math.ceil(W * 2); c2.height = Math.ceil(H * 2);
       c2.getContext('2d').drawImage(c, -cb[0] * 2, -cb[1] * 2); c.width = c.height = 0;
@@ -1082,7 +1294,7 @@ async function buildPdf(list) {
       anns.filter(a => a.t === 'text').forEach(a => { const q = T(a.x, a.y); pdfText(pg, {...a, x: q[0], y: q[1], r: a.r - r}, font, true); });
       p.ann.filter(a => a.t === 'link' && a.url).forEach(a => { const q0 = T(a.x0, a.y0), q1 = T(a.x1, a.y1); links.push([pg, [Math.min(q0[0], q1[0]), Math.min(q0[1], q1[1]), Math.max(q0[0], q1[0]), Math.max(q0[1], q1[1])], a.url]); });
     } else {
-      if (!src[p.d]) src[p.d] = await L.PDFDocument.load(S.docs[p.d].bytes, {ignoreEncryption: true});
+      if (!src[p.d]) { src[p.d] = await L.PDFDocument.load(S.docs[p.d].bytes, {ignoreEncryption: true}); if (S.forms[p.d] && Object.keys(S.forms[p.d]).length) await fillForm(src[p.d], S.forms[p.d]); }
       const [pg] = await out.copyPages(src[p.d], [p.i]); out.addPage(pg);
       if (p.rot) pg.setRotation(L.degrees((pg.getRotation().angle + p.rot) % 360));
       for (const a of anns) await pdfAnn(pg, a, font, v1, img);
