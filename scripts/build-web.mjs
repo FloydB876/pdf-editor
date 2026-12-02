@@ -13,7 +13,9 @@ function localise(html, {pwa}) {
   h = h.replace(/<link rel="preconnect"[^\n]*\n/g, '').replace(/<link href="https:\/\/fonts\.googleapis\.com[^\n]*\n/g, '');
   h = h.replaceAll('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/', 'lib/')
        .replaceAll('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/', 'lib/')
-       .replaceAll('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/', 'lib/');
+       .replaceAll('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/', 'lib/')
+       .replaceAll('https://cdn.jsdelivr.net/npm/fflate@0.8.3/umd/index.js', 'lib/fflate.js')
+       .replaceAll('https://cdn.jsdelivr.net/npm/@neslinesli93/qpdf-wasm@0.3.1/dist/', 'qpdf/');
   if (/cdnjs|jsdelivr|googleapis/.test(h)) throw new Error('remote URL left in build');
   return h;
 }
@@ -28,7 +30,7 @@ const pwaHead = `<link rel="manifest" href="manifest.webmanifest">
 for (const [dir, pwa] of [['www', false], ['pwa', true]]) {
   const out = path.join(root, dir);
   fs.rmSync(out, {recursive: true, force: true});
-  for (const d of ['lib', 'tess', 'fonts', 'icons']) copyDir(path.join(root, 'vendor', d), path.join(out, d));
+  for (const d of ['lib', 'tess', 'qpdf', 'fonts', 'icons']) copyDir(path.join(root, 'vendor', d), path.join(out, d));
   let h = localise(src, {pwa});
   h = h.replace('<!--PWA-HEAD-->', pwa ? pwaHead : '');
   fs.writeFileSync(path.join(out, 'index.html'), h);
@@ -39,7 +41,7 @@ for (const [dir, pwa] of [['www', false], ['pwa', true]]) {
       icons: [{src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png'}, {src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png'},
               {src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable'}]}, null, 1));
     const files = ['./', 'index.html', 'manifest.webmanifest'];
-    for (const d of ['lib', 'tess', 'fonts', 'icons']) for (const f of fs.readdirSync(path.join(out, d))) files.push(`${d}/${f}`);
+    for (const d of ['lib', 'tess', 'qpdf', 'fonts', 'icons']) for (const f of fs.readdirSync(path.join(out, d))) files.push(`${d}/${f}`);
     const ver = 'pdf-editor-' + Date.now().toString(36);
     fs.writeFileSync(path.join(out, 'sw.js'), `const V = '${ver}';
 const FILES = ${JSON.stringify(files)};

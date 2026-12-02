@@ -30,8 +30,8 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
 
   ios:
-    name: iOS (compile check, no signing)
-    runs-on: macos-latest
+    name: iOS (Xcode 27, iPhone Duo SDK, compile check)
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,8 +40,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build && npx cap sync ios
-      - run: xcodebuild -version
-      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Use the newest Xcode 27 (iOS 27.1+ SDK needed for iPhone Duo)
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphonesimulator
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -60; exit ${PIPESTATUS[0]}
 
   web:
     name: Home-screen web app
