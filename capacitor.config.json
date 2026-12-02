@@ -1,0 +1,12 @@
+{
+  "appId": "com.yourcompany.pdfeditor",
+  "appName": "PDF Editor",
+  "webDir": "www",
+  "backgroundColor": "#0b1433",
+  "ios": { "contentInset": "never", "backgroundColor": "#0b1433" },
+  "android": { "backgroundColor": "#0b1433" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 600, "backgroundColor": "#0b1433", "showSpinner": false },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#0b1433", "overlaysWebView": false }
+  }
+}
