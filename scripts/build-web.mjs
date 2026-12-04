@@ -25,7 +25,7 @@ const pwaHead = `<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="PDF Editor">`;
+<meta name="apple-mobile-web-app-title" content="Edit PDF">`;
 
 for (const [dir, pwa] of [['www', false], ['pwa', true]]) {
   const out = path.join(root, dir);
@@ -36,13 +36,13 @@ for (const [dir, pwa] of [['www', false], ['pwa', true]]) {
   fs.writeFileSync(path.join(out, 'index.html'), h);
   if (pwa) {
     fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify({
-      name: 'PDF Editor with OCR', short_name: 'PDF Editor', description: 'Edit, annotate, sign, scan and OCR PDFs on your device.',
+      name: 'Edit PDF', short_name: 'Edit PDF', description: 'Edit, annotate, sign, scan and OCR PDFs on your device.',
       start_url: './', scope: './', display: 'standalone', orientation: 'any', background_color: '#0b1433', theme_color: '#0b1433',
       icons: [{src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png'}, {src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png'},
               {src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable'}]}, null, 1));
     const files = ['./', 'index.html', 'manifest.webmanifest'];
     for (const d of ['lib', 'tess', 'qpdf', 'fonts', 'icons']) for (const f of fs.readdirSync(path.join(out, d))) files.push(`${d}/${f}`);
-    const ver = 'pdf-editor-' + Date.now().toString(36);
+    const ver = 'edit-pdf-' + Date.now().toString(36);
     fs.writeFileSync(path.join(out, 'sw.js'), `const V = '${ver}';
 const FILES = ${JSON.stringify(files)};
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });

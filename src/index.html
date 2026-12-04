@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1433">
 <!--PWA-HEAD-->
-<title>PDF Editor with OCR</title>
+<title>Edit PDF</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;500;600&family=Great+Vibes&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -189,7 +189,7 @@ body.split-laptop #sigPad{height:var(--padH,170px)}
 </head>
 <body>
 <header class="top">
- <div class="ttl"><h1>PDF Editor with OCR</h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
+ <div class="ttl"><h1>Edit PDF</h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
  <div class="row">
   <label class="btn" title="Open a PDF or image">Open<span class="lg">&nbsp;PDF or image</span><input type="file" id="fOpen" accept=".pdf,application/pdf,image/*" multiple hidden></label>
   <label class="btn" title="Scan a document with the camera">Scan<input type="file" id="fScan" accept="image/*" capture="environment" hidden></label>
@@ -1407,7 +1407,7 @@ async function buildPdf(list, o2 = {}) {
   }
   links.forEach(([pg, rect, url]) => { try { addLink(out, pg, rect, url); } catch (e) { console.warn(e); } });
   notes.forEach(([pg, x, y, a]) => { try { addNoteAnnot(out, pg, x, y, a); } catch (e) { console.warn(e); } });
-  try { out.setProducer('PDF Editor with OCR'); out.setTitle($('fname').value.replace(/\.pdf$/i, '')); } catch (e) {}
+  try { out.setProducer('Edit PDF'); out.setTitle($('fname').value.replace(/\.pdf$/i, '')); } catch (e) {}
   return await out.save();
 }
 async function savePdf(list, name) {

@@ -1,6 +1,6 @@
 {
-  "appId": "com.yourcompany.pdfeditor",
-  "appName": "PDF Editor",
+  "appId": "com.korventa.editpdf",
+  "appName": "Edit PDF",
   "webDir": "www",
   "backgroundColor": "#0b1433",
   "ios": { "contentInset": "never", "backgroundColor": "#0b1433" },

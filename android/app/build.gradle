@@ -8,10 +8,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "com.yourcompany.pdfeditor"
+    namespace = "com.korventa.editpdf"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.yourcompany.pdfeditor"
+        applicationId "com.korventa.editpdf"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0"

@@ -1,4 +1,4 @@
-package com.yourcompany.pdfeditor;
+package com.korventa.editpdf;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

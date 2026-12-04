@@ -1,4 +1,4 @@
-# PDF Editor with OCR — iOS, Android and web
+# Edit PDF — iOS, Android and web
 
 One codebase, three apps:
 
@@ -26,8 +26,9 @@ an installable Android test APK, an iOS compile check, and the web app.
 
 ## Before submitting to the stores
 
-* Set the real app name and ID in `capacitor.config.json` (`appName`, `appId` — e.g. `com.companyname.pdfeditor`)
-  and in `android/app/build.gradle` (`applicationId`) and Xcode (Bundle Identifier). The ID can't change after the first upload.
+* App name: **Edit PDF**. Publisher: **Korventa Systems Limited**.
+* App ID (bundle ID / package name): **com.korventa.editpdf** — set in `capacitor.config.json`, `android/app/build.gradle`
+  and the Xcode project. It can't change after the first upload, so register it in Apple's developer portal and Play Console as is.
 * Android: create an upload key and build a signed App Bundle (.aab).
 * iOS: set your Apple Developer team in Xcode → Signing & Capabilities.
 
