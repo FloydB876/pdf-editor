@@ -157,8 +157,8 @@ body:not(.is-duo) #bSplit{display:none!important}
  input[type=color]{width:44px;height:44px}
 }
 /* iPhone Duo inner display (and tablets) held upright: keep the tools panel docked under the page instead of hiding it */
-@media(min-width:600px) and (max-width:1100px) and (min-height:800px) and (orientation:portrait){
- body:not(.dock-off):not(.split-book):not(.split-laptop) .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 38dvh}
+@media(min-width:500px) and (max-width:1100px) and (min-height:700px) and (orientation:portrait){
+ body:not(.dock-off):not(.split-book):not(.split-laptop) .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 34dvh}
  body:not(.dock-off):not(.split-book):not(.split-laptop) .panel{display:block;position:static;max-height:none;border:0;border-top:1px solid var(--ln);border-radius:0;box-shadow:none;padding-bottom:0}
  body:not(.dock-off):not(.split-book):not(.split-laptop) .pnhead{display:none}
  body:not(.split-book):not(.split-laptop) #bMore{display:inline-flex}
@@ -217,7 +217,7 @@ body.rail .app{padding-right:var(--rw)}
 </head>
 <body>
 <header class="top">
- <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.6 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
+ <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.7 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
  <div class="row">
   <label class="btn" title="Open a PDF or image">Open<span class="lg">&nbsp;PDF or image</span><input type="file" id="fOpen" accept=".pdf,application/pdf,image/*" multiple hidden></label>
   <button id="bClose" title="Close this document without saving">Close</button>
@@ -433,7 +433,7 @@ function sheet(name) {
   document.body.classList.toggle('panel-open', name === 'panel'); document.body.classList.toggle('pages-open', name === 'pages');
   $('ready').hidden = name !== 'ready'; $('sig').hidden = name !== 'sig'; $('pwOpen').hidden = name !== 'pw'; $('scrim').hidden = !name;
 }
-const docked = matchMedia('(min-width:600px) and (max-width:1100px) and (min-height:800px) and (orientation:portrait)');
+const docked = matchMedia('(min-width:500px) and (max-width:1100px) and (min-height:700px) and (orientation:portrait)');
 const isDocked = () => docked.matches && !document.body.classList.contains('split-book') && !document.body.classList.contains('split-laptop');
 const syncMore = () => { $('bMore').textContent = isDocked() ? (document.body.classList.contains('dock-off') ? 'Show tools' : 'Hide tools') : 'More'; };
 docked.addEventListener ? docked.addEventListener('change', syncMore) : docked.addListener(syncMore); syncMore();
@@ -468,7 +468,7 @@ function duoDetected() {
   try { if (matchMedia('(horizontal-viewport-segments: 2)').matches || matchMedia('(vertical-viewport-segments: 2)').matches) return true; } catch (e) {}
   try { if (navigator.devicePosture && navigator.devicePosture.type === 'folded') return true; } catch (e) {}
   const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), near = (x, y) => Math.abs(a - x) <= 4 && Math.abs(b - y) <= 4;
-  return /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 0 && (near(669, 951) || near(466, 678));
+  return /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 0 && (near(457, 678) || near(669, 951) || near(466, 678));
 }
 function syncDuo() {
   let pref = null; try { pref = localStorage.getItem('duoMode'); } catch (e) {}
