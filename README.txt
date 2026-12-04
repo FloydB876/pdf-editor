@@ -1,4 +1,4 @@
-PDF Editor with OCR - iPhone / home-screen app
+Edit PDF - iPhone / home-screen app (Korventa Systems Limited)
 
 1. Put this whole folder on any web host that uses https (for example a free Netlify or GitHub Pages site).
 2. On your iPhone, open the site's address in Safari.
