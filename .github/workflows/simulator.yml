@@ -6,6 +6,9 @@ on:
   push:
     branches: [native-app]
 
+permissions:
+  contents: write
+
 jobs:
   duo:
     runs-on: xcode-27
@@ -38,13 +41,21 @@ jobs:
           UDID=$(xcrun simctl create EditPDF-Duo "$DT" "$RT")
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/App.app
-          xcrun simctl launch "$UDID" com.korventa.editpdf
-          sleep 25
-          xcrun simctl io "$UDID" enumerate > out/displays.txt 2>&1 || true
-          xcrun simctl io "$UDID" screenshot out/1-launch.png || true
-          for d in internal external; do xcrun simctl io "$UDID" screenshot --display=$d out/1-launch-$d.png 2>>out/shot-errors.txt || true; done
-          xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'eventMessage CONTAINS "[EditPDF]"' > out/app-readings.txt 2>&1 || true
-          cat out/app-readings.txt | tail -20
+          xcrun simctl launch --console-pty "$UDID" com.korventa.editpdf > out/app-console.txt 2>&1 &
+          sleep 30
+          xcrun simctl io "$UDID" screenshot --display=1 out/outer-screen.png || true
+          xcrun simctl io "$UDID" screenshot --display=3 out/inner-screen.png || true
+          grep -a "EditPDF" out/app-console.txt | tail -5 || true
+          echo "---- simctl ui help ----"; cat out/help-ui.txt | head -60
+          echo "---- fold/posture/display mentions ----"; grep -i -E "fold|posture|hinge|display" out/help*.txt | head -40
+          kill %1 2>/dev/null || true
+      - name: Publish results to the sim-results branch (readable from the Claude session)
+        if: always()
+        run: |
+          cd out && git init -q && git checkout -q -b sim-results
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Simulator results for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" sim-results
       - uses: actions/upload-artifact@v4
         if: always()
         with:
