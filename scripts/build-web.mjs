@@ -58,6 +58,7 @@ self.addEventListener('fetch', e => {
 });
 `);
     fs.writeFileSync(path.join(out, '.nojekyll'), '');
+    for (const f of ['privacy.html', 'support.html', 'page.css']) fs.copyFileSync(path.join(root, 'src', f), path.join(out, f));
   }
   console.log('built', dir);
 }
