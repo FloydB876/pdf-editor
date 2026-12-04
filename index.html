@@ -159,9 +159,11 @@ body:not(.is-duo) #bSplit{display:none!important}
 /* iPhone Duo inner display (and tablets) held upright: keep the tools panel docked under the page instead of hiding it */
 @media(min-width:500px) and (max-width:1100px) and (min-height:700px) and (orientation:portrait){
  body:not(.dock-off):not(.split-book):not(.split-laptop) .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 34dvh}
- body:not(.dock-off):not(.split-book):not(.split-laptop) .panel{display:block;position:static;max-height:none;border:0;border-top:1px solid var(--ln);border-radius:0;box-shadow:none;padding-bottom:0}
+ body:not(.dock-off):not(.split-book):not(.split-laptop) .panel{display:flex;flex-direction:column;position:static;max-height:none;border:0;border-top:1px solid var(--ln);border-radius:0;box-shadow:none;padding-bottom:0}
  body:not(.dock-off):not(.split-book):not(.split-laptop) .pnhead{display:none}
  body:not(.split-book):not(.split-laptop) #bMore{display:inline-flex}
+ body:not(.dock-off):not(.split-book):not(.split-laptop) .panel>section{flex:none}
+ body:not(.dock-off):not(.split-book):not(.split-laptop) #secOcr{order:-1}
 }
 @media(max-width:520px){.top .ttl p{display:none}.top .ttl h1{font-size:0;line-height:0}.top .ttl .ver{margin-left:0}}
 /* split layouts: partly folded iPhone Duo (automatic with Safari's fold APIs) or the Split button */
@@ -213,11 +215,14 @@ body.rail nav.tools[aria-label=Tools] select{font-size:11px;padding:4px 2px;text
 body.rail nav.tools[aria-label=Tools] .sep{width:60%!important;height:1px;min-height:0;padding:0;margin:4px auto;border-radius:0}
 body.rail nav.tools[aria-label=Tools] .sw{display:block;margin:0 auto 3px}
 body.rail .app{padding-right:var(--rw)}
+/* iPhone home-screen app: the page is sized as if the status bar took space, while it actually draws under it,
+   leaving an empty band at the bottom the height of the status bar. Stretch to the real screen height. */
+html.ios-pwa,html.ios-pwa body{height:calc(100dvh + env(safe-area-inset-top))!important}
 </style>
 </head>
 <body>
 <header class="top">
- <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.7 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
+ <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.8 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
  <div class="row">
   <label class="btn" title="Open a PDF or image">Open<span class="lg">&nbsp;PDF or image</span><input type="file" id="fOpen" accept=".pdf,application/pdf,image/*" multiple hidden></label>
   <button id="bClose" title="Close this document without saving">Close</button>
@@ -439,6 +444,7 @@ const syncMore = () => { $('bMore').textContent = isDocked() ? (document.body.cl
 docked.addEventListener ? docked.addEventListener('change', syncMore) : docked.addListener(syncMore); syncMore();
 new MutationObserver(syncMore).observe(document.body, {attributes: true, attributeFilter: ['class']});
 $('bClose').onclick = closeDoc;
+if (navigator.standalone) document.documentElement.classList.add('ios-pwa');
 function syncRail() {
   const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;visibility:hidden;padding-right:env(safe-area-inset-right)';
   document.body.appendChild(pr); let r = parseFloat(getComputedStyle(pr).paddingRight) || 0; pr.remove();
@@ -449,7 +455,7 @@ function syncRail() {
 $('ver').onclick = () => {
   const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
   document.body.appendChild(pr); const cs = getComputedStyle(pr), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => Math.round(parseFloat(cs['padding' + k]) || 0)).join('/'); pr.remove();
-  toast(`Screen ${screen.width}×${screen.height} · page ${innerWidth}×${innerHeight} · safe areas ${ins} · ${isNative() ? 'app' : matchMedia('(display-mode: standalone)').matches ? 'home-screen' : 'Safari'}${document.body.classList.contains('is-duo') ? ' · Duo' : ''}`, 9000);
+  toast(`Screen ${screen.width}×${screen.height} · page ${innerWidth}×${innerHeight} · safe areas ${ins} · ${isNative() ? 'app' : matchMedia('(display-mode: standalone)').matches ? 'home-screen' : 'Safari'}${document.body.classList.contains('is-duo') ? ' · Duo' : ''} · app height ${document.body.offsetHeight}`, 9000);
 };
 addEventListener('resize', syncRail); addEventListener('orientationchange', () => setTimeout(syncRail, 300)); syncRail();
 $('bMore').onclick = () => { if (isDocked()) { document.body.classList.toggle('dock-off'); syncMore(); return; } sheet(document.body.classList.contains('panel-open') ? null : 'panel'); };
