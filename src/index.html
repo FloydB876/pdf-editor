@@ -829,14 +829,24 @@ function editTextAnn(k) {
     Object.assign(a, {str: v, f: f.f, s: f.s, b: f.b, i: f.i, u: f.u, c: f.c});
   }});
 }
+/* An edited line keeps ONE replacement (white-out + text) tagged with the line's key; re-editing swaps it, never stacks. */
+window.__dbg = () => ({S, curLines, vp, rectV, lkey});
+const lkey = l => [l.x0, l.y0, l.x1, l.y1].map(n => n.toFixed(1)).join(',');
+function lineVal(p, l) { const k = lkey(l), t = p.ann.find(a => a.src === k && a.t === 'text'); return t ? t.str : p.ann.some(a => a.src === k) ? '' : l.str; }
+function setLine(p, L, v, f) {
+  const key = lkey(L); for (let i = p.ann.length - 1; i >= 0; i--) if (p.ann[i].src === key) p.ann.splice(i, 1);
+  S.sel = -1; if (v === null) return;
+  const pad = L.s * .08; p.ann.push({t: 'white', src: key, x0: L.x0 - pad, y0: L.y0 - pad, x1: L.x1 + pad, y1: L.y1 + pad});
+  if (v.trim()) p.ann.push({t: 'text', src: key, x: L.bx, y: L.by, s: f.s, c: f.c, str: v, r: L.r, f: f.f, b: !!f.b, i: !!f.i, u: !!f.u, al: 'l'});
+}
 function editLine(L) {
-  const p = S.pages[S.cur], b = rectV(L, vp);
-  Object.assign(S.fmt, {f: L.f || 'helv', b: !!L.b, i: !!L.i, u: false, s: Math.round(L.s * 2) / 2, c: sampleColor(b), al: 'l'}); syncFmt();
-  openEd({x: b[0], y: b[1] - 2, px: L.s * vp.scale, val: L.str, minW: b[2] - b[0], done: v => {
-    if (v === L.str) return; pushUndo();
-    const f = S.fmt, pad = L.s * .08; p.ann.push({t: 'white', x0: L.x0 - pad, y0: L.y0 - pad, x1: L.x1 + pad, y1: L.y1 + pad});
-    if (v.trim()) p.ann.push({t: 'text', x: L.bx, y: L.by, s: f.s, c: f.c, str: v, r: L.r, f: f.f, b: f.b, i: f.i, u: f.u, al: 'l'});
-    L.str = v; refreshText();
+  const p = S.pages[S.cur], b = rectV(L, vp), old = p.ann.find(a => a.src === lkey(L) && a.t === 'text');
+  const dflt = {f: L.f || 'helv', b: !!L.b, i: !!L.i, u: false, s: Math.round(L.s * 2) / 2, c: sampleColor(b), al: 'l'};
+  if (old) fmtFrom(old); else { Object.assign(S.fmt, dflt); syncFmt(); }
+  const cur = lineVal(p, L), f0 = {...S.fmt}, keys = ['f', 's', 'b', 'i', 'u', 'c'];
+  openEd({x: b[0], y: b[1] - 2, px: S.fmt.s * vp.scale, val: cur, minW: b[2] - b[0], done: v => {
+    const f = S.fmt; if (v === cur && keys.every(k => (f[k] || false) === (f0[k] || false))) return; pushUndo();
+    setLine(p, L, v === L.str && keys.every(k => (f[k] || false) === (dflt[k] || false)) ? null : v, f); refreshText();
   }});
 }
 const fingers = new Set();
@@ -864,7 +874,7 @@ $('ov').addEventListener('pointerdown', e => {
   if (S.tool === 'note') { e.preventDefault(); addNoteAt(x, y); return; }
   if (S.tool === 'edit') {
     e.preventDefault();
-    const k = hit(x, y); if (k >= 0 && p.ann[k].t === 'text') { editTextAnn(k); return; }
+    const k = hit(x, y); if (k >= 0 && p.ann[k].t === 'text') { const Ls = p.ann[k].src && curLines.find(l => lkey(l) === p.ann[k].src); Ls ? editLine(Ls) : editTextAnn(k); return; }
     const L = curLines.find(l => { const b = rectV(l, vp); return x >= b[0] - 2 && x <= b[2] + 2 && y >= b[1] - 2 && y <= b[3] + 2; });
     if (!L) { toast(curLines.length ? word('Click inside one of the outlined lines') : 'No text found on this page yet. If it is a scan, run OCR first.'); return; }
     editLine(L); return;
@@ -1232,8 +1242,8 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 async function doFind() {
   const q = $('fq').value; S.hits = []; S.hi = -1; if (!q) { $('fst').textContent = 'Type something to find.'; draw(); return; }
   const re = new RegExp(esc(q), $('fmc').checked ? 'g' : 'gi'), all = await allLines();
-  all.forEach((ls, k) => ls.forEach(L => { if (!covered(L, S.pages[k].ann.filter(a => a.t === 'box')) && L.str.match(re)) S.hits.push({k, L}); }));
-  const n = S.hits.reduce((t, h) => t + h.L.str.match(re).length, 0), pgs = [...new Set(S.hits.map(h => h.k + 1))];
+  all.forEach((ls, k) => ls.forEach(L => { if (!covered(L, S.pages[k].ann.filter(a => a.t === 'box')) && lineVal(S.pages[k], L).match(re)) S.hits.push({k, L}); }));
+  const n = S.hits.reduce((t, h) => t + lineVal(S.pages[h.k], h.L).match(re).length, 0), pgs = [...new Set(S.hits.map(h => h.k + 1))];
   $('fst').textContent = n ? `${n} match${n > 1 ? 'es' : ''} on page${pgs.length > 1 ? 's' : ''} ${pgs.join(', ')}.` : 'No matches. Scanned pages need OCR before they can be searched.';
   if (S.hits.length) step(0); else draw();
 }
@@ -1244,10 +1254,8 @@ $('fRep').onclick = async () => {
   await doFind(); if (!S.hits.length) return;
   const re = new RegExp(esc($('fq').value), $('fmc').checked ? 'g' : 'gi'), rep = $('fr').value; pushUndo();
   for (const {k, L} of S.hits) {
-    const p = S.pages[k], v = L.str.replace(re, () => rep), pad = L.s * .08;
-    p.ann.push({t: 'white', x0: L.x0 - pad, y0: L.y0 - pad, x1: L.x1 + pad, y1: L.y1 + pad});
-    if (v.trim()) p.ann.push({t: 'text', x: L.bx, y: L.by, s: Math.round(L.s * 2) / 2, c: '#000000', str: v, r: L.r, f: L.f || 'helv', b: !!L.b, i: !!L.i, al: 'l'});
-    L.str = v;
+    const p = S.pages[k], old = p.ann.find(a => a.src === lkey(L) && a.t === 'text'), v = lineVal(p, L).replace(re, () => rep);
+    setLine(p, L, v, old || {f: L.f || 'helv', s: Math.round(L.s * 2) / 2, c: '#000000', b: !!L.b, i: !!L.i});
   }
   const n = S.hits.length; S.hits = []; S.hi = -1; $('fst').textContent = `Replaced text on ${n} line${n > 1 ? 's' : ''}. Undo reverses it.`; render(); refreshText();
 };
@@ -1287,6 +1295,14 @@ function conv(o, v, sc, r0) {
   const p0 = v.convertToPdfPoint(b.x0, b.y0), p1 = v.convertToPdfPoint(b.x1, b.y1), pb = v.convertToPdfPoint(b.x0, by);
   return {str: (o.text || '').trim(), x0: Math.min(p0[0], p1[0]), y0: Math.min(p0[1], p1[1]), x1: Math.max(p0[0], p1[0]), y1: Math.max(p0[1], p1[1]), bx: pb[0], by: pb[1], s, w: (b.x1 - b.x0) / sc, r: r0, f: 'helv', b: false, i: false};
 }
+/* Tesseract often joins side-by-side columns into one line; split where the gap between words is wider than the text is tall. */
+function splitCols(l) {
+  const ws = (l.words || []).filter(w => (w.text || '').trim()); if (ws.length < 2) return [l];
+  const h = l.bbox.y1 - l.bbox.y0, segs = [[ws[0]]];
+  for (let i = 1; i < ws.length; i++) { if (ws[i].bbox.x0 - ws[i - 1].bbox.x1 > h * 1.1) segs.push([]); segs[segs.length - 1].push(ws[i]); }
+  if (segs.length < 2) return [l];
+  return segs.map(g => ({text: g.map(w => w.text).join(' '), baseline: l.baseline, bbox: {x0: Math.min(...g.map(w => w.bbox.x0)), y0: l.bbox.y0, x1: Math.max(...g.map(w => w.bbox.x1)), y1: l.bbox.y1}}));
+}
 async function ocrOne(k) {
   const p = S.pages[k], page = await getPage(p), r0 = (page.rotate + p.rot) % 360;
   const base = page.getViewport({scale: 1, rotation: r0}), sc = Math.min(3.5, 3300 / Math.max(base.width, base.height)), v = page.getViewport({scale: sc, rotation: r0});
@@ -1294,7 +1310,7 @@ async function ocrOne(k) {
   const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
   await page.render({canvasContext: ctx, viewport: v}).promise;
   const w = await worker(), {data} = await w.recognize(c); c.width = c.height = 0;
-  S.ocr[p.id] = {text: data.text || '', conf: data.confidence, lines: (data.lines || []).map(l => conv(l, v, sc, r0)).filter(l => l.str), words: (data.words || []).map(wd => conv(wd, v, sc, r0)).filter(wd => wd.str)};
+  S.ocr[p.id] = {text: data.text || '', conf: data.confidence, lines: (data.lines || []).flatMap(splitCols).map(l => conv(l, v, sc, r0)).filter(l => l.str), words: (data.words || []).map(wd => conv(wd, v, sc, r0)).filter(wd => wd.str)};
 }
 async function runOcr(list) {
   if (S.busy || !list.length) return; S.busy = true; syncBtns(); $('obar').style.width = '0%';
@@ -1312,7 +1328,7 @@ $('oP').onclick = () => runOcr([S.cur]);
 $('oA').onclick = () => runOcr(S.pages.map((_, k) => k));
 
 /* ---------- text panel ---------- */
-function pageText(p) { const o = S.ocr[p.id], L = (o ? o.lines : S.lines[p.id]) || []; return L.filter(l => !covered(l, p.ann.filter(a => a.t === 'box'))).map(l => l.str).join('\n'); }
+function pageText(p) { const o = S.ocr[p.id], L = (o ? o.lines : S.lines[p.id]) || []; return L.filter(l => !covered(l, p.ann.filter(a => a.t === 'box'))).map(l => lineVal(p, l)).filter(t => t !== '').join('\n'); }
 function refreshText() {
   if (!S.pages.length) { $('txt').value = ''; return; }
   $('txt').value = $('scope').value === 'a' ? S.pages.map((p, k) => `--- Page ${k + 1} ---\n` + (pageText(p) || '(no text yet — run OCR)')).join('\n\n') : (pageText(S.pages[S.cur]) || 'No text on this page yet. If it is a scan, press "OCR this page".');
