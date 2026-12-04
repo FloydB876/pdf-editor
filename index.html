@@ -155,6 +155,13 @@ button,.btn,.th{touch-action:manipulation;-webkit-tap-highlight-color:transparen
  .tools button,.tools .btn{min-width:44px;justify-content:center}
  input[type=color]{width:44px;height:44px}
 }
+/* iPhone Duo inner display (and tablets) held upright: keep the tools panel docked under the page instead of hiding it */
+@media(min-width:600px) and (max-width:1100px) and (min-height:800px) and (orientation:portrait){
+ body:not(.dock-off):not(.split-book):not(.split-laptop) .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 38dvh}
+ body:not(.dock-off):not(.split-book):not(.split-laptop) .panel{display:block;position:static;max-height:none;border:0;border-top:1px solid var(--ln);border-radius:0;box-shadow:none;padding-bottom:0}
+ body:not(.dock-off):not(.split-book):not(.split-laptop) .pnhead{display:none}
+ body:not(.split-book):not(.split-laptop) #bMore{display:inline-flex}
+}
 @media(max-width:520px){.top .ttl p{display:none}.top .ttl h1{font-size:0;line-height:0}.top .ttl .ver{margin-left:0}}
 /* split layouts: partly folded iPhone Duo (automatic with Safari's fold APIs) or the Split button */
 body.split-book,body.split-laptop{display:grid;height:100dvh;overflow:hidden}
@@ -195,15 +202,16 @@ body.split-laptop #sigPad{height:var(--padH,170px)}
 </head>
 <body>
 <header class="top">
- <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.0 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
+ <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.1 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
  <div class="row">
   <label class="btn" title="Open a PDF or image">Open<span class="lg">&nbsp;PDF or image</span><input type="file" id="fOpen" accept=".pdf,application/pdf,image/*" multiple hidden></label>
   <label class="btn" title="Scan a document with the camera">Scan<input type="file" id="fScan" accept="image/*" capture="environment" hidden></label>
   <label class="btn lgonly">Add pages<input type="file" id="fAdd" accept=".pdf,application/pdf,image/*" multiple hidden></label>
   <button id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg><span class="lg">Undo</span></button>
   <button id="bRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg><span class="lg">Redo</span></button>
+  <button id="bOcrGo" class="sm" title="Read text from a scan (OCR)">OCR</button>
   <button id="bPages" class="sm">Pages</button>
-  <button id="bMore" class="sm">Panel</button>
+  <button id="bMore" class="sm" title="Comments, find, OCR, text, export">More</button>
   <button id="bSplit" class="sm" title="Split the screen around the fold">Split: off</button>
   <button id="bSave" class="pri">Save</button>
  </div>
@@ -263,7 +271,7 @@ body.split-laptop #sigPad{height:var(--padH,170px)}
   <div class="empty" id="empty" hidden><div><b>No pages open</b>Drop a PDF or an image here, or use Open.</div></div>
  </section>
  <aside class="panel">
-  <div class="pnhead"><b>Panel</b><button id="pnClose">Done</button></div>
+  <div class="pnhead"><b>Tools</b><button id="pnClose">Done</button></div>
   <div id="duoBar" class="row"><button id="refOff" aria-pressed="true">Tools</button><button id="refOn" aria-pressed="false">Reference page</button><select id="refSel" aria-label="Page to show on this side"></select></div>
   <div id="refPane"><canvas id="refC"></canvas><div class="row" style="margin-top:10px"><button id="refSwap">Edit this page instead</button></div><p class="note">Pinned beside your work: read terms, copy details or compare pages while you edit the other half.</p></div>
   <section>
@@ -288,7 +296,7 @@ body.split-laptop #sigPad{height:var(--padH,170px)}
    <button id="cClr">Remove crop</button><button id="cAll">Crop all pages the same</button></div>
    <div class="row" style="margin-top:10px"><input type="text" id="pgRange" placeholder="Pages, e.g. 1-3, 5" aria-label="Pages to save" style="flex:1;width:auto"><button id="pRange">Save these pages</button></div>
   </section>
-  <section>
+  <section id="secOcr">
    <h2>OCR · read text from scans</h2>
    <div class="row"><button id="oP" class="pri">OCR this page</button><button id="oA">OCR all pages</button></div>
    <div class="bar"><i id="obar"></i></div>
@@ -408,7 +416,16 @@ function sheet(name) {
   document.body.classList.toggle('panel-open', name === 'panel'); document.body.classList.toggle('pages-open', name === 'pages');
   $('ready').hidden = name !== 'ready'; $('sig').hidden = name !== 'sig'; $('pwOpen').hidden = name !== 'pw'; $('scrim').hidden = !name;
 }
-$('bMore').onclick = () => sheet(document.body.classList.contains('panel-open') ? null : 'panel');
+const docked = matchMedia('(min-width:600px) and (max-width:1100px) and (min-height:800px) and (orientation:portrait)');
+const isDocked = () => docked.matches && !document.body.classList.contains('split-book') && !document.body.classList.contains('split-laptop');
+const syncMore = () => { $('bMore').textContent = isDocked() ? (document.body.classList.contains('dock-off') ? 'Show tools' : 'Hide tools') : 'More'; };
+docked.addEventListener ? docked.addEventListener('change', syncMore) : docked.addListener(syncMore); syncMore();
+new MutationObserver(syncMore).observe(document.body, {attributes: true, attributeFilter: ['class']});
+$('bMore').onclick = () => { if (isDocked()) { document.body.classList.toggle('dock-off'); syncMore(); return; } sheet(document.body.classList.contains('panel-open') ? null : 'panel'); };
+$('bOcrGo').onclick = () => {
+  if (isDocked()) { document.body.classList.remove('dock-off'); syncMore(); } else if (getComputedStyle($('bMore')).display !== 'none') sheet('panel');
+  setTimeout(() => $('secOcr').scrollIntoView({block: 'start', behavior: 'smooth'}), 60);
+};
 $('bPages').onclick = () => sheet(document.body.classList.contains('pages-open') ? null : 'pages');
 $('pnClose').onclick = $('rdX').onclick = $('scrim').onclick = () => sheet(null);
 /* ---------- iPhone Duo: split around the fold ---------- */
