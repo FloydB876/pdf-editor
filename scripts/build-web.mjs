@@ -50,6 +50,14 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  const page = e.request.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('.html');
+  if (page) { // the app page itself: always try the network first so a new version shows straight away; saved copy only when offline
+    e.respondWith(caches.open(V).then(async c => {
+      try { const r = await Promise.race([fetch(e.request, {cache: 'no-store'}), new Promise((_, no) => setTimeout(no, 5000))]); if (r.ok) c.put(e.request, r.clone()); return r; }
+      catch (err) { return (await c.match(e.request, {ignoreSearch: true})) || (await c.match('index.html')); }
+    }));
+    return;
+  }
   e.respondWith(caches.open(V).then(async c => {
     const hit = await c.match(e.request, {ignoreSearch: true});
     const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit);
