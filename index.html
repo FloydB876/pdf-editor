@@ -105,7 +105,7 @@ details summary{cursor:pointer;font:600 13px "Red Hat Text";color:var(--mu);min-
 #drop{position:fixed;inset:0;background:rgba(11,20,51,.85);border:3px dashed var(--te);display:none;place-items:center;font:800 28px "Red Hat Display";z-index:8}
 .pg{color:var(--mu);font-size:14px;white-space:nowrap}
 /* ---- touch & iPhone ---- */
-body{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+/* safe areas: backgrounds and the page run edge to edge (e.g. under the iPhone Duo outer screen's status strip); only controls are inset — see end of stylesheet */
 .top{padding-top:max(12px,env(safe-area-inset-top))}
 button,.btn,.th{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -199,11 +199,17 @@ body.split-laptop #sigPad{height:var(--padH,170px)}
 @media(horizontal-viewport-segments:2){body.split-book{--L:env(viewport-segment-width 0 0);--G:calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));--Rw:env(viewport-segment-width 1 0)}}
 @media(vertical-viewport-segments:2){body.split-laptop{--T:env(viewport-segment-height 0 0);--G:calc(env(viewport-segment-top 0 1) - env(viewport-segment-bottom 0 0))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* keep buttons clear of the status bar / camera strips, but let the page view use the full width */
+.top,.tools{padding-left:calc(max(2vw,14px) + env(safe-area-inset-left));padding-right:calc(max(2vw,14px) + env(safe-area-inset-right))}
+.panel section{padding-right:calc(16px + env(safe-area-inset-right))}
+body.pages-open .thumbs{padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right))}
+@media(max-width:760px),(max-height:460px){.top,.tools{padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
+ body.panel-open .panel section{padding-left:calc(16px + env(safe-area-inset-left))}}
 </style>
 </head>
 <body>
 <header class="top">
- <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.3 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
+ <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.4 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
  <div class="row">
   <label class="btn" title="Open a PDF or image">Open<span class="lg">&nbsp;PDF or image</span><input type="file" id="fOpen" accept=".pdf,application/pdf,image/*" multiple hidden></label>
   <button id="bClose" title="Close this document without saving">Close</button>
