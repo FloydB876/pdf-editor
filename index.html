@@ -927,13 +927,15 @@ function styleEd() {
 }
 function fitEd() { if (!edState) return; const ed = $('ed'), ctx = $('ov').getContext('2d'), ls = ed.value.split('\n'); ed.style.width = Math.max(edState.minW || 120, ...ls.map(l => textW(ctx, S.fmt, l, edState.px))) + 16 + 'px'; ed.style.height = ls.length * edState.px * 1.2 + 6 + 'px'; }
 function openEd(o) {
-  edState = o; const ed = $('ed');
+  const ed = $('ed'); if (document.activeElement === ed) ed.blur();
+  edState = o;
   Object.assign(ed.style, {display: 'block', left: o.x + 'px', top: o.y + 'px'});
   ed.value = o.val; styleEd(); ed.focus(); ed.select();
   if (touchUI()) setTimeout(() => ed.scrollIntoView({block: 'center', behavior: 'smooth'}), 350);
 }
 function closeEd(commit) {
-  if (!edState) return; const o = edState, v = $('ed').value; edState = null; $('ed').style.display = 'none';
+  if (!edState) return; const o = edState, ed = $('ed'), v = ed.value; edState = null;
+  ed.blur(); ed.style.display = 'none'; if (window.getSelection) try { getSelection().removeAllRanges(); } catch (e) {}
   if (commit) o.done(v); syncBtns(); draw();
 }
 $('ed').addEventListener('input', fitEd);
@@ -946,12 +948,13 @@ $('ed').addEventListener('blur', () => setTimeout(() => { if (edState && documen
 
 /* ---------- links ---------- */
 function openLink(a) {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   linkRect = a; const b = rectV(a, vp), box = $('urlBox');
   box.style.display = 'block'; box.style.left = Math.min(Math.max(0, b[0]), vp.width - 300) + 'px'; box.style.top = Math.min(b[3] + 8, vp.height - 120) + 'px';
   $('urlIn').value = a.url || ''; $('urlIn').focus();
 }
 function closeLink(save) {
-  const a = linkRect; if (!a) return; linkRect = null; $('urlBox').style.display = 'none';
+  const a = linkRect; if (!a) return; linkRect = null; $('urlIn').blur(); $('urlBox').style.display = 'none';
   const p = S.pages[S.cur], v = $('urlIn').value.trim();
   if (save && v) a.url = v; else if (!a.url) { const k = p.ann.indexOf(a); if (k >= 0) p.ann.splice(k, 1); S.sel = -1; }
   setTool('select', true); draw();
@@ -1441,13 +1444,14 @@ try { $('author').value = localStorage.getItem('pdfeditor.author') || ''; } catc
 $('author').addEventListener('change', () => { try { localStorage.setItem('pdfeditor.author', author()); } catch (e) {} });
 let noteA = null;
 function openNote(a) {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   noteA = a; const q = vpt(vp, a.x, a.y), box = $('noteBox');
   box.style.display = 'block'; box.style.left = Math.max(0, Math.min(q[0] + 26, vp.width - 290)) + 'px'; box.style.top = Math.max(0, Math.min(q[1], vp.height - 200)) + 'px';
   $('noteMeta').textContent = (a.au || 'Comment') + ' · ' + new Date(a.dt).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
   $('noteTx').value = a.txt || ''; $('noteRes').textContent = a.done ? 'Reopen' : 'Resolve'; $('noteTx').focus();
 }
 function closeNote(save) {
-  const a = noteA; if (!a) return; noteA = null; $('noteBox').style.display = 'none'; const p = S.pages.find(q => q.ann.includes(a));
+  const a = noteA; if (!a) return; noteA = null; $('noteTx').blur(); $('noteBox').style.display = 'none'; const p = S.pages.find(q => q.ann.includes(a));
   if (save) { const t = $('noteTx').value; if (t !== a.txt) { if (!a.fresh) pushUndo(); a.txt = t; } }
   if (p && !a.txt.trim() && a.fresh) { p.ann.splice(p.ann.indexOf(a), 1); S.sel = -1; }
   delete a.fresh; draw();
