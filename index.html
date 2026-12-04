@@ -202,14 +202,16 @@ body.split-laptop #sigPad{height:var(--padH,170px)}
 @media(vertical-viewport-segments:2){body.split-laptop{--T:env(viewport-segment-height 0 0);--G:calc(env(viewport-segment-top 0 1) - env(viewport-segment-bottom 0 0))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* keep buttons clear of the status bar / camera strips, but let the page view use the full width */
-.top,.tools{padding-left:calc(max(2vw,14px) + env(safe-area-inset-left));padding-right:calc(max(2vw,14px) + env(safe-area-inset-right))}
+.top{padding-left:calc(max(2vw,14px) + env(safe-area-inset-left));padding-right:calc(max(2vw,14px) + env(safe-area-inset-right))}
+/* the tool rows scroll sideways, and a scroller shows its content inside its padding, so use margins to keep buttons out of the strips and a same-colour shadow to paint the strip */
+.tools{margin-left:env(safe-area-inset-left);margin-right:env(safe-area-inset-right);box-shadow:env(safe-area-inset-right) 0 0 0 var(--pn),calc(0px - env(safe-area-inset-left)) 0 0 0 var(--pn)}
 .panel section{padding-right:calc(16px + env(safe-area-inset-right))}
 body.pages-open .thumbs{padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right))}
-@media(max-width:760px),(max-height:460px){.top,.tools{padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
+@media(max-width:760px),(max-height:460px){.top{padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
  body.panel-open .panel section{padding-left:calc(16px + env(safe-area-inset-left))}}
 /* iPhone Duo outer screen (status strip down the right edge): like Instagram, put the tool buttons in a floating
    vertical bar inside that strip, under the clock, and give the bottom of the screen back to the document */
-body.rail nav.tools[aria-label=Tools]{position:fixed;right:4px;bottom:max(10px,env(safe-area-inset-bottom));width:calc(var(--rw) - 8px);max-height:calc(100dvh - 190px);flex-direction:column;flex-wrap:nowrap;align-items:stretch;overflow-y:auto;overflow-x:hidden;padding:8px 5px!important;gap:6px;border:1px solid var(--ln);border-radius:26px;box-shadow:0 8px 30px rgba(0,0,0,.45);z-index:6;order:0}
+body.rail nav.tools[aria-label=Tools]{margin:0;position:fixed;right:4px;bottom:max(10px,env(safe-area-inset-bottom));width:calc(var(--rw) - 8px);max-height:calc(100dvh - 190px);flex-direction:column;flex-wrap:nowrap;align-items:stretch;overflow-y:auto;overflow-x:hidden;padding:8px 5px!important;gap:6px;border:1px solid var(--ln);border-radius:26px;box-shadow:0 8px 30px rgba(0,0,0,.45);z-index:6;order:0}
 body.rail nav.tools[aria-label=Tools]>*{width:100%;min-width:0!important;font-size:11px;line-height:1.15;white-space:normal;padding:6px 2px;text-align:center;justify-content:center;flex:none;border-radius:14px}
 body.rail nav.tools[aria-label=Tools] select{font-size:11px;padding:4px 2px;text-align-last:center}
 body.rail nav.tools[aria-label=Tools] .sep{width:60%!important;height:1px;min-height:0;padding:0;margin:4px auto;border-radius:0}
@@ -222,7 +224,7 @@ html.ios-pwa,html.ios-pwa body{height:calc(100dvh + env(safe-area-inset-top))!im
 </head>
 <body>
 <header class="top">
- <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.9 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
+ <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.2.0 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
  <div class="row">
   <label class="btn" title="Open a PDF or image">Open<span class="lg">&nbsp;PDF or image</span><input type="file" id="fOpen" accept=".pdf,application/pdf,image/*" multiple hidden></label>
   <button id="bClose" title="Close this document without saving">Close</button>
@@ -465,6 +467,8 @@ const _oldVer = () => {
   toast(`Screen ${screen.width}×${screen.height} · page ${innerWidth}×${innerHeight} · safe areas ${ins} · ${isNative() ? 'app' : matchMedia('(display-mode: standalone)').matches ? 'home-screen' : 'Safari'}${document.body.classList.contains('is-duo') ? ' · Duo' : ''} · app height ${document.body.offsetHeight}`, 9000);
 };
 addEventListener('resize', syncRail); addEventListener('orientationchange', () => setTimeout(syncRail, 300)); syncRail();
+{ const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;height:1px;width:env(safe-area-inset-right);visibility:hidden;pointer-events:none';
+  document.body.appendChild(probe); try { new ResizeObserver(() => syncRail()).observe(probe); } catch (e) {} [300, 1000, 2500].forEach(t => setTimeout(syncRail, t)); }
 $('bMore').onclick = () => { if (isDocked()) { document.body.classList.toggle('dock-off'); syncMore(); return; } sheet(document.body.classList.contains('panel-open') ? null : 'panel'); };
 $('bOcrGo').onclick = () => {
   if (isDocked()) { document.body.classList.remove('dock-off'); syncMore(); } else if (getComputedStyle($('bMore')).display !== 'none') sheet('panel');
