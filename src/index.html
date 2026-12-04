@@ -218,7 +218,7 @@ html.ios-pwa,html.ios-pwa body{height:calc(100dvh + env(safe-area-inset-top))!im
 </head>
 <body>
 <header class="top">
- <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.8 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
+ <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.9 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
  <div class="row">
   <label class="btn" title="Open a PDF or image">Open<span class="lg">&nbsp;PDF or image</span><input type="file" id="fOpen" accept=".pdf,application/pdf,image/*" multiple hidden></label>
   <button id="bClose" title="Close this document without saving">Close</button>
@@ -448,7 +448,14 @@ function syncRail() {
   const b = document.body, on = r >= 40 && innerHeight > innerWidth && !b.classList.contains('split-book') && !b.classList.contains('split-laptop');
   b.style.setProperty('--rw', r + 'px'); if (b.classList.contains('rail') !== on) { b.classList.toggle('rail', on); if (S.pages.length) render(); }
 }
-$('ver').onclick = () => {
+function diag() {
+  const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.body.appendChild(pr); const cs = getComputedStyle(pr), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => Math.round(parseFloat(cs['padding' + k]) || 0)).join('/'); pr.remove();
+  return `Screen ${screen.width}×${screen.height} · page ${innerWidth}×${innerHeight} · safe areas ${ins} · ${isNative() ? 'app' : matchMedia('(display-mode: standalone)').matches ? 'home-screen' : 'Safari'}${document.body.classList.contains('is-duo') ? ' · Duo' : ''}${document.body.classList.contains('rail') ? ' · side tool bar' : ''} · app height ${document.body.offsetHeight}`;
+}
+setTimeout(() => console.log('[EditPDF] ' + diag()), 4000); addEventListener('resize', () => setTimeout(() => console.log('[EditPDF] ' + diag()), 600));
+$('ver').onclick = () => { toast(diag(), 9000); };
+const _oldVer = () => {
   const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
   document.body.appendChild(pr); const cs = getComputedStyle(pr), ins = ['Top', 'Right', 'Bottom', 'Left'].map(k => Math.round(parseFloat(cs['padding' + k]) || 0)).join('/'); pr.remove();
   toast(`Screen ${screen.width}×${screen.height} · page ${innerWidth}×${innerHeight} · safe areas ${ins} · ${isNative() ? 'app' : matchMedia('(display-mode: standalone)').matches ? 'home-screen' : 'Safari'}${document.body.classList.contains('is-duo') ? ' · Duo' : ''} · app height ${document.body.offsetHeight}`, 9000);

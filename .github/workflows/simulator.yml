@@ -1,0 +1,52 @@
+name: iPhone Duo simulator check
+# Builds the native app, runs it on Apple's iPhone Duo simulator, and saves screenshots plus the
+# app's own screen readings ([EditPDF] log lines) as a downloadable artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: [native-app]
+
+jobs:
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm run build && npx cap sync ios
+      - name: Use the newest Xcode 27
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)" && xcodebuild -version
+      - name: Build for the simulator
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -20
+          ls build/Build/Products/Debug-iphonesimulator/
+      - name: Run on iPhone Duo simulator
+        run: |
+          set -x
+          mkdir -p out
+          xcrun simctl list devicetypes > out/devicetypes.txt
+          xcrun simctl list runtimes > out/runtimes.txt
+          xcrun simctl help > out/help.txt 2>&1 || true
+          for c in io ui boot status_bar; do xcrun simctl help $c > out/help-$c.txt 2>&1 || true; done
+          DT=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devicetypes']; m=[x for x in d if 'duo' in x['name'].lower()]; print(m[0]['identifier'] if m else '')")
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x.get('platform')=='iOS' and x.get('isAvailable')]; print(r[-1]['identifier'])")
+          echo "device type: $DT  runtime: $RT" | tee out/chosen.txt
+          [ -n "$DT" ] || { echo "No iPhone Duo simulator on this runner"; exit 0; }
+          UDID=$(xcrun simctl create EditPDF-Duo "$DT" "$RT")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$UDID" com.korventa.editpdf
+          sleep 25
+          xcrun simctl io "$UDID" enumerate > out/displays.txt 2>&1 || true
+          xcrun simctl io "$UDID" screenshot out/1-launch.png || true
+          for d in internal external; do xcrun simctl io "$UDID" screenshot --display=$d out/1-launch-$d.png 2>>out/shot-errors.txt || true; done
+          xcrun simctl spawn "$UDID" log show --last 3m --style compact --predicate 'eventMessage CONTAINS "[EditPDF]"' > out/app-readings.txt 2>&1 || true
+          cat out/app-readings.txt | tail -20
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-duo-simulator
+          path: out/
