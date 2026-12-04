@@ -203,9 +203,10 @@ body.split-laptop #sigPad{height:var(--padH,170px)}
 </head>
 <body>
 <header class="top">
- <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.2 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
+ <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.3 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
  <div class="row">
   <label class="btn" title="Open a PDF or image">Open<span class="lg">&nbsp;PDF or image</span><input type="file" id="fOpen" accept=".pdf,application/pdf,image/*" multiple hidden></label>
+  <button id="bClose" title="Close this document without saving">Close</button>
   <label class="btn" title="Scan a document with the camera">Scan<input type="file" id="fScan" accept="image/*" capture="environment" hidden></label>
   <label class="btn lgonly">Add pages<input type="file" id="fAdd" accept=".pdf,application/pdf,image/*" multiple hidden></label>
   <button id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg><span class="lg">Undo</span></button>
@@ -423,6 +424,7 @@ const isDocked = () => docked.matches && !document.body.classList.contains('spli
 const syncMore = () => { $('bMore').textContent = isDocked() ? (document.body.classList.contains('dock-off') ? 'Show tools' : 'Hide tools') : 'More'; };
 docked.addEventListener ? docked.addEventListener('change', syncMore) : docked.addListener(syncMore); syncMore();
 new MutationObserver(syncMore).observe(document.body, {attributes: true, attributeFilter: ['class']});
+$('bClose').onclick = closeDoc;
 $('bMore').onclick = () => { if (isDocked()) { document.body.classList.toggle('dock-off'); syncMore(); return; } sheet(document.body.classList.contains('panel-open') ? null : 'panel'); };
 $('bOcrGo').onclick = () => {
   if (isDocked()) { document.body.classList.remove('dock-off'); syncMore(); } else if (getComputedStyle($('bMore')).display !== 'none') sheet('panel');
@@ -509,6 +511,15 @@ async function saveSession() {
     await IDB.set('state', {v: 1, forms: S.forms, pages: S.pages, ocr: S.ocr, cur: S.cur, nid: S.nid, fname: $('fname').value, imgs});
   } catch (e) {}
 }
+async function closeDoc() {
+  if (!S.pages.length) return;
+  if (!S.sample && !confirm('Close this document without saving?\n\nAny edits you have not saved with Save will be lost. Your original file is not changed.')) return;
+  closeEd(false); sheet(null); clearTimeout(saveT);
+  S.sample = false; S.docsVer++; S.docs = []; S.pages = []; S.ocr = {}; S.lines = {}; S.forms = {}; S.fields = {}; S.imgs = {}; S.undo = []; S.redo = []; S.cur = 0; S.sel = -1; S.hits = []; S.hi = -1;
+  $('fname').value = 'document-edited.pdf'; curLines = [];
+  try { await IDB.set('state', null); await IDB.set('docs', []); savedVer = S.docsVer; } catch (e) {}
+  renderThumbs(); render(); toast('Document closed');
+}
 async function restoreSession() {
   try {
     const st = await IDB.get('state'), docs = await IDB.get('docs');
@@ -556,7 +567,7 @@ function redo() { if (!S.redo.length) return; closeEd(false); S.undo.push(snap()
 function syncBtns() {
   $('bUndo').disabled = !S.undo.length; $('bRedo').disabled = !S.redo.length; $('bDel').disabled = $('bDup').disabled = S.sel < 0;
   const n = S.pages.length; $('pgl').textContent = n ? `${S.cur + 1} / ${n}` : '–';
-  for (const id of ['rL','rR','mU','mD','pIns','pDup','pDel','pExt','cClr','cAll','oP','oA','bSave','bSave2','pPrev','pNext','fFind','fRep']) $(id).disabled = !n || S.busy;
+  for (const id of ['bClose','rL','rR','mU','mD','pIns','pDup','pDel','pExt','cClr','cAll','oP','oA','bSave','bSave2','pPrev','pNext','fFind','fRep']) $(id).disabled = !n || S.busy;
 }
 
 /* ---------- loading files ---------- */
@@ -1665,7 +1676,13 @@ async function sample() {
 }
 syncBtns(); syncFmt(); applySplit();
 restoreSession().then(ok => ok || sample()).catch(e => { console.error(e); render(); });
-if (PWA && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (PWA && 'serviceWorker' in navigator) {
+  const hadSW = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadSW || reloaded) return; if (!S.pages.length || S.sample) { reloaded = true; location.reload(); } else toast('A new version of Edit PDF is ready. It loads next time you open the app.', 5000); }); // new version installed
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {
+    const check = () => reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); }); setInterval(check, 30 * 60 * 1000);
+  }).catch(() => {});
+}
 }
 </script>
 </body>
