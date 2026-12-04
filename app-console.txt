@@ -1,0 +1,7 @@
+2026-12-04 19:45:36.784 App[6242:25922] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/D371E76D-A9B6-4D7E-BB4B-50416CE452D2/data/Containers/Data/Application/58A2D9B6-5155-41FB-94FF-98766879DBD8/Library/Cookies/com.korventa.editpdf.binarycookies
+⚡️  Loading app at capacitor://localhost...
+SplashScreen.hideSplash: SplashScreen was automatically hidden after default timeout. You should call `SplashScreen.hide()` as soon as your web app is loaded (or increase the timeout). Read more at https://capacitorjs.com/docs/apis/splash-screen#hiding-the-splash-screen
+⚡️  WebView loaded
+⚡️  [log] - Warning: Setting up fake worker.
+⚡️  [log] - [EditPDF] Screen 466×678 · page 466×678 · safe areas 0/84/34/0 · app · Duo · side tool bar · app height 678
+com.korventa.editpdf: 6242
