@@ -849,7 +849,7 @@ function cancelNew() {
   const p = S.pages[S.cur]; if (S.tool === 'crop') p.crop = null; else p.ann.pop(); S.undo.pop(); drag = null; draw();
 }
 $('ov').addEventListener('pointerdown', e => {
-  fingers.add(e.pointerId); if (fingers.size > 1) { cancelNew(); return; }
+  if (e.isPrimary) fingers.clear(); fingers.add(e.pointerId); if (fingers.size > 1) { cancelNew(); return; }
   const p = S.pages[S.cur]; if (!p || !vp) return;
   if (edState) { e.preventDefault(); closeEd(true); return; }
   if (linkRect) { closeLink(); return; }
@@ -896,6 +896,7 @@ $('ov').addEventListener('pointermove', e => {
   draw();
 });
 const endPtr = e => { fingers.delete(e.pointerId); };
+['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, endPtr, true));
 $('ov').addEventListener('pointercancel', e => { endPtr(e); if (drag && drag.k === 'new' && S.tool !== 'pen') cancelNew(); else $('ov').dispatchEvent(new PointerEvent('pointerup', {pointerId: -1})); });
 $('ov').addEventListener('pointerup', e => {
   endPtr(e); if (!drag) return; const p = S.pages[S.cur];
