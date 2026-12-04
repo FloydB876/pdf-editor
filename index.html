@@ -110,6 +110,7 @@ body{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button,.btn,.th{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sm{display:none}
+body:not(.is-duo) #bSplit{display:none!important}
 .lg{display:inline}
 #scrim{position:fixed;inset:0;background:rgba(5,10,30,.55);z-index:6}
 .sheetx{position:fixed;left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:0;z-index:7;background:var(--pn);border-top:1px solid var(--ln);border-radius:16px 16px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.5);padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
@@ -202,7 +203,7 @@ body.split-laptop #sigPad{height:var(--padH,170px)}
 </head>
 <body>
 <header class="top">
- <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.1 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
+ <div class="ttl"><h1>Edit PDF <span class="ver" id="ver" title="App version">v1.1.2 · 4 Dec 2026</span></h1><p>Edit, annotate and read scanned PDFs. Everything runs on your device; files never leave it.</p></div>
  <div class="row">
   <label class="btn" title="Open a PDF or image">Open<span class="lg">&nbsp;PDF or image</span><input type="file" id="fOpen" accept=".pdf,application/pdf,image/*" multiple hidden></label>
   <label class="btn" title="Scan a document with the camera">Scan<input type="file" id="fScan" accept="image/*" capture="environment" hidden></label>
@@ -212,7 +213,7 @@ body.split-laptop #sigPad{height:var(--padH,170px)}
   <button id="bOcrGo" class="sm" title="Read text from a scan (OCR)">OCR</button>
   <button id="bPages" class="sm">Pages</button>
   <button id="bMore" class="sm" title="Comments, find, OCR, text, export">More</button>
-  <button id="bSplit" class="sm" title="Split the screen around the fold">Split: off</button>
+  <button id="bSplit" class="sm" title="iPhone Duo: split the screen around the fold">Duo split: off</button>
   <button id="bSave" class="pri">Save</button>
  </div>
 </header>
@@ -311,6 +312,7 @@ body.split-laptop #sigPad{height:var(--padH,170px)}
   </section>
   <section>
    <h2>Document</h2>
+   <label class="ck"><input type="checkbox" id="duoOn"><span>iPhone Duo: show the Duo split button (turns on automatically on a Duo)</span></label>
    <label class="ck"><input type="checkbox" id="wmOn"><span>Watermark on every page</span></label>
    <input type="text" id="wmT" value="CONFIDENTIAL" aria-label="Watermark text">
    <div class="grid2"><label>Size<input type="number" id="wmS" value="64" min="8" max="200"></label><label>Opacity %<input type="number" id="wmO" value="15" min="5" max="100"></label></div>
@@ -429,10 +431,27 @@ $('bOcrGo').onclick = () => {
 $('bPages').onclick = () => sheet(document.body.classList.contains('pages-open') ? null : 'pages');
 $('pnClose').onclick = $('rdX').onclick = $('scrim').onclick = () => sheet(null);
 /* ---------- iPhone Duo: split around the fold ---------- */
-const SPL = {off: 'Split: off', book: 'Split: side by side', laptop: 'Split: top and bottom'};
+const SPL = {off: 'Duo split: off', book: 'Duo split: side by side', laptop: 'Duo split: top & bottom'};
+/* Show the Duo split control only on an iPhone Duo (or a foldable). Detected from the native hinge report, the browser's fold APIs,
+   or the Duo's screen sizes; the "iPhone Duo" switch under Document overrides it either way. */
+function duoDetected() {
+  if (S.duo && (S.duo.folds || S.duo.hinge != null)) return true;
+  try { if (matchMedia('(horizontal-viewport-segments: 2)').matches || matchMedia('(vertical-viewport-segments: 2)').matches) return true; } catch (e) {}
+  try { if (navigator.devicePosture && navigator.devicePosture.type === 'folded') return true; } catch (e) {}
+  const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height), near = (x, y) => Math.abs(a - x) <= 4 && Math.abs(b - y) <= 4;
+  return /iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 0 && (near(669, 951) || near(466, 678));
+}
+function syncDuo() {
+  let pref = null; try { pref = localStorage.getItem('duoMode'); } catch (e) {}
+  let seen = false; try { seen = localStorage.getItem('duoSeen') === '1'; } catch (e) {}
+  const auto = duoDetected(); if (auto && !seen) try { localStorage.setItem('duoSeen', '1'); } catch (e) {}
+  const on = pref === 'on' ? true : pref === 'off' ? false : auto || seen;
+  document.body.classList.toggle('is-duo', on); if ($('duoOn')) $('duoOn').checked = on;
+  if (!on && splitManual) { splitManual = null; applySplit(); }
+}
 let splitManual = null;
 const nativeFold = () => { const f = S.duo && S.duo.folds && S.duo.folds.find(x => x.active && (x.w > 0 || x.h > 0)); return f || null; };
-window.__duoUpdate = st => { S.duo = Object.assign(S.duo || {}, st); if ('folds' in st) splitManual = null; applySplit(); };
+window.__duoUpdate = st => { S.duo = Object.assign(S.duo || {}, st); if ('folds' in st) splitManual = null; syncDuo(); applySplit(); };
 const foldAuto = () => { const nf = nativeFold(); if (nf) return nf.h > nf.w ? 'book' : 'laptop'; if (S.duo && S.duo.folds) return null; try { return matchMedia('(horizontal-viewport-segments: 2)').matches ? 'book' : matchMedia('(vertical-viewport-segments: 2)').matches ? 'laptop' : null; } catch (e) { return null; } };
 function applySplit() {
   const m = splitManual || foldAuto() || 'off';
@@ -471,7 +490,9 @@ function placeSigSheet() {
 }
 $('bSplit').onclick = () => { const cur = splitManual || foldAuto() || 'off', order = ['off', 'book', 'laptop']; splitManual = order[(order.indexOf(cur) + 1) % 3]; if (splitManual === 'off' && !foldAuto()) splitManual = null; applySplit(); };
 for (const q of ['(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)', '(device-posture: folded)']) { try { matchMedia(q).addEventListener('change', () => { splitManual = null; applySplit(); }); } catch (e) {} }
-try { navigator.devicePosture && navigator.devicePosture.addEventListener('change', () => { splitManual = null; applySplit(); }); } catch (e) {}
+try { navigator.devicePosture && navigator.devicePosture.addEventListener('change', () => { splitManual = null; syncDuo(); applySplit(); }); } catch (e) {}
+$('duoOn').onchange = () => { try { localStorage.setItem('duoMode', $('duoOn').checked ? 'on' : 'off'); } catch (e) {} syncDuo(); };
+syncDuo();
 /* ---------- autosave (so closing or switching apps never loses work) ---------- */
 const IDB = {
   db: null,
