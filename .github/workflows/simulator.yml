@@ -35,7 +35,7 @@ jobs:
           xcrun simctl help > out/help.txt 2>&1 || true
           for c in io ui boot status_bar; do xcrun simctl help $c > out/help-$c.txt 2>&1 || true; done
           DT=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devicetypes']; m=[x for x in d if 'duo' in x['name'].lower()]; print(m[0]['identifier'] if m else '')")
-          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x.get('platform')=='iOS' and x.get('isAvailable')]; print(r[-1]['identifier'])")
+          RT=$(xcrun simctl list runtimes -j | DT="$DT" python3 -c "import json,sys,os; r=[x for x in json.load(sys.stdin)['runtimes'] if x.get('platform')=='iOS' and x.get('isAvailable') and any(d.get('identifier')==os.environ['DT'] for d in x.get('supportedDeviceTypes',[]))]; print(r[-1]['identifier'] if r else '')")
           echo "device type: $DT  runtime: $RT" | tee out/chosen.txt
           [ -n "$DT" ] || { echo "No iPhone Duo simulator on this runner"; exit 0; }
           UDID=$(xcrun simctl create EditPDF-Duo "$DT" "$RT")
